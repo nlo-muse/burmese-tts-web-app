@@ -188,6 +188,37 @@
   .history button.mini:hover { border-color: var(--accent); }
   .history .empty { color: var(--muted); font-size: 0.9rem; margin-top: 8px; }
 
+  /* mode tabs */
+  .tabs { display: flex; gap: 8px; margin-top: 24px; }
+  .tabs button {
+    flex: 1; padding: 12px 10px; border-radius: 10px; cursor: pointer;
+    background: var(--surface); color: var(--muted);
+    border: 1px solid var(--border); font: inherit; font-size: 1rem; font-weight: 700;
+  }
+  .tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+  /* live mode */
+  .live-status {
+    margin-top: 16px; padding: 12px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface); font-size: 0.95rem;
+  }
+  .live-status .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); margin-right: 8px; vertical-align: 1px; }
+  .live-status .dot.connecting { background: var(--accent); }
+  .live-status .dot.listening { background: var(--ok); }
+  .live-status .dot.speaking { background: var(--accent); }
+  .live-status .dot.error { background: #d96a5f; }
+  .live-mic { margin-top: 20px; }
+  button.primary.stop { background: #d96a5f; color: #fff; }
+  button.primary.stop:hover { background: #e07a6b; }
+  .transcript {
+    margin-top: 16px; padding: 12px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface); min-height: 120px; max-height: 320px; overflow-y: auto;
+    font-size: 0.95rem; line-height: 1.7;
+  }
+  .transcript .line { margin: 6px 0; }
+  .transcript .who { font-weight: 700; color: var(--accent); }
+  .transcript .empty { color: var(--muted); }
+
   footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; }
   footer code { color: var(--text); }
   @media (prefers-reduced-motion: reduce) { * { transition: none; } }
@@ -221,7 +252,12 @@
     </div>
   </section>
 
-  <section>
+  <div class="tabs" role="tablist" aria-label="မုဒ်">
+    <button type="button" id="tabTts" role="tab" aria-selected="true">အသံထုတ်ပါ (TTS)</button>
+    <button type="button" id="tabLive" role="tab" aria-selected="false">Live — အသံနဲ့ စကားပြောပါ</button>
+  </div>
+
+  <section id="ttsSection">
     <h2>မြန်မာအသံထုတ်ပါ</h2>
 
     <div class="field">
@@ -284,9 +320,39 @@
     </div>
   </section>
 
+  <section id="liveSection" hidden>
+    <h2>Live — အသံနဲ့ တိုက်ရိုက်စကားပြောပါ</h2>
+    <p class="hint">Gemini နဲ့ အသံနဲ့ တိုက်ရိုက် စကားပြောလို့ရပါတယ်။ Start ကို နှိပ်ပြီး မိုက်ခရိုဖုန်းနဲ့ မြန်မာလို ပြောလိုက်ရုံပဲ — Gemini က မြန်မာလို ပြန်ဖြေပါလိမ့်မယ်။</p>
+
+    <div class="field">
+      <label for="liveApiKey">Gemini API Key — Live သုံးဖို့သာ လိုပါတယ်</label>
+      <div class="key-row">
+        <input type="password" id="liveApiKey" placeholder="Gemini API Key ရိုက်ထည့်ပါ" autocomplete="off" spellcheck="false">
+        <button type="button" id="toggleLiveKey">ပြမယ်</button>
+      </div>
+      <p class="note">🔒 ဒီ Key က အပေါ်က Owner Key နဲ့ မတူပါဘူး — Gemini Live ကို တိုက်ရိုက်ချိတ်ဖို့ သုံးတာပါ။ ဒီ browser ထဲမှာပဲ သိမ်းထားပါတယ် — ဘယ်ဆာဗာကိုမှ အပြင် မပို့ပါဘူး၊ repo ထဲလည်း လုံးဝ မရှိပါဘူး။ တခြား browser / ဖုန်းမှာ သုံးမယ်ဆို အဲဒီမှာ ထပ်ထည့်ရပါမယ်။</p>
+    </div>
+
+    <div class="field">
+      <label for="liveVoice">အသံ</label>
+      <select id="liveVoice"></select>
+    </div>
+
+    <div class="live-status"><span class="dot" id="liveDot"></span><span id="liveStatusText">မချိတ်ရသေးပါ — Start ကို နှိပ်ပြီး စကားပြောလိုက်ပါ။</span></div>
+
+    <div class="live-mic">
+      <button class="primary" id="liveStart" type="button">Start — စကားပြောမယ်</button>
+    </div>
+    <p class="error" id="liveError" hidden></p>
+
+    <div class="transcript" id="liveTranscript"><p class="empty">စကားပြောတဲ့ မှတ်တမ်း ဒီမှာ ပေါ်လာပါမယ်။</p></div>
+    <p class="hint" style="margin-top:12px">Live မော်ဒယ်: <code>gemini-live-2.5-flash-native-audio</code> — မရရင် <code>gemini-2.0-flash-live-001</code> ကို အလိုလို ပြောင်းသုံးပါလိမ့်မယ်။</p>
+  </section>
+
   <footer>
     <p>API: <code>POST /api/synthesize</code> (Edge) · <code>POST /api/gemini/tts</code> (Gemini) · <code>GET /api/health</code> · <code>GET /api/gemini/status</code></p>
     <p>Edge အသံက MP3၊ Gemini အသံက WAV နဲ့ ပြန်လာပါတယ်။ Gemini မှာ အသံနှုန်း (speed) ချိန်လို့ မရပါ။</p>
+    <p>Gemini TTS အခမဲ့ tier: တစ်နေ့ model တစ်ခုကို ~၁၀–၁၅ ကြိမ်ခန့်သာ ရပါတယ် — ကျော်သွားရင် 429 ပြပြီး ခဏစောင့်ရပါမယ်။ Live လည်း ဒီ quota ထဲကပဲ သုံးတာပါ။</p>
   </footer>
 </main>
 <script>
@@ -316,8 +382,40 @@
       { value: "my-MM-ThihaNeural", label: "သီဟ (ယောကျ်ားလေး)", gender: "M" }
     ],
     gemini: [
-      { value: "Kore", label: "Kore (မိန်းကလေး)", gender: "F" },
-      { value: "Fenrir", label: "Fenrir (ယောကျ်ားလေး)", gender: "M" }
+      // All 30 free Gemini TTS voices (Google's prebuilt list), grouped
+      // by gender. "character" is the one-word voice description.
+      // Female
+      { value: "Achernar", label: "Achernar — Soft", gender: "F", character: "Soft" },
+      { value: "Aoede", label: "Aoede — Breezy", gender: "F", character: "Breezy" },
+      { value: "Autonoe", label: "Autonoe — Bright", gender: "F", character: "Bright" },
+      { value: "Callirrhoe", label: "Callirrhoe — Easy-going", gender: "F", character: "Easy-going" },
+      { value: "Despina", label: "Despina — Smooth", gender: "F", character: "Smooth" },
+      { value: "Erinome", label: "Erinome — Clear", gender: "F", character: "Clear" },
+      { value: "Gacrux", label: "Gacrux — Mature", gender: "F", character: "Mature" },
+      { value: "Kore", label: "Kore — Firm", gender: "F", character: "Firm" },
+      { value: "Laomedeia", label: "Laomedeia — Upbeat", gender: "F", character: "Upbeat" },
+      { value: "Leda", label: "Leda — Youthful", gender: "F", character: "Youthful" },
+      { value: "Pulcherrima", label: "Pulcherrima — Forward", gender: "F", character: "Forward" },
+      { value: "Sulafat", label: "Sulafat — Warm", gender: "F", character: "Warm" },
+      { value: "Vindemiatrix", label: "Vindemiatrix — Gentle", gender: "F", character: "Gentle" },
+      { value: "Zephyr", label: "Zephyr — Bright", gender: "F", character: "Bright" },
+      // Male
+      { value: "Achird", label: "Achird — Friendly", gender: "M", character: "Friendly" },
+      { value: "Algenib", label: "Algenib — Gravelly", gender: "M", character: "Gravelly" },
+      { value: "Algieba", label: "Algieba — Smooth", gender: "M", character: "Smooth" },
+      { value: "Alnilam", label: "Alnilam — Firm", gender: "M", character: "Firm" },
+      { value: "Charon", label: "Charon — Informative", gender: "M", character: "Informative" },
+      { value: "Enceladus", label: "Enceladus — Breathy", gender: "M", character: "Breathy" },
+      { value: "Fenrir", label: "Fenrir — Excitable", gender: "M", character: "Excitable" },
+      { value: "Iapetus", label: "Iapetus — Clear", gender: "M", character: "Clear" },
+      { value: "Orus", label: "Orus — Firm", gender: "M", character: "Firm" },
+      { value: "Puck", label: "Puck — Upbeat", gender: "M", character: "Upbeat" },
+      { value: "Rasalgethi", label: "Rasalgethi — Informative", gender: "M", character: "Informative" },
+      { value: "Sadachbia", label: "Sadachbia — Lively", gender: "M", character: "Lively" },
+      { value: "Sadaltager", label: "Sadaltager — Knowledgeable", gender: "M", character: "Knowledgeable" },
+      { value: "Schedar", label: "Schedar — Even", gender: "M", character: "Even" },
+      { value: "Umbriel", label: "Umbriel — Easy-going", gender: "M", character: "Easy-going" },
+      { value: "Zubenelgenubi", label: "Zubenelgenubi — Casual", gender: "M", character: "Casual" }
     ]
   };
   var GEMINI_DIALOGUE = [
@@ -330,31 +428,69 @@
     return el ? el.value : "edge";
   }
   function selectedVoice() {
-    var el = document.querySelector('input[name="voice"]:checked');
-    if (!el) return VOICES[currentEngine()][0];
     var list = VOICES[currentEngine()];
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].value === el.value) return list[i];
+    if (currentEngine() === "gemini") {
+      var sel = $("voiceSelect");
+      var val = sel ? sel.value : "Kore";
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].value === val) return list[i];
+      }
+      return list[0];
+    }
+    var el = document.querySelector('input[name="voice"]:checked');
+    if (!el) return list[0];
+    for (var j = 0; j < list.length; j++) {
+      if (list[j].value === el.value) return list[j];
     }
     return list[0];
+  }
+  // Fill a <select> with the 30 Gemini voices, grouped female / male.
+  function buildVoiceOptions(select, selectedValue) {
+    var groups = [
+      { label: "မိန်းကလေး", gender: "F" },
+      { label: "ယောကျ်ားလေး", gender: "M" }
+    ];
+    groups.forEach(function (g) {
+      var og = document.createElement("optgroup");
+      og.label = g.label;
+      VOICES.gemini
+        .filter(function (v) { return v.gender === g.gender; })
+        .sort(function (a, b) { return a.value.localeCompare(b.value); })
+        .forEach(function (v) {
+          var opt = document.createElement("option");
+          opt.value = v.value;
+          opt.textContent = v.value + " — " + v.character;
+          og.appendChild(opt);
+        });
+      select.appendChild(og);
+    });
+    if (selectedValue) select.value = selectedValue;
   }
   function renderVoices() {
     var engine = currentEngine();
     var group = $("voiceGroup");
     group.innerHTML = "";
-    VOICES[engine].forEach(function (v, idx) {
-      var label = document.createElement("label");
-      var input = document.createElement("input");
-      input.type = "radio";
-      input.name = "voice";
-      input.value = v.value;
-      if (idx === 0) input.checked = true;
-      var span = document.createElement("span");
-      span.textContent = v.label;
-      label.appendChild(input);
-      label.appendChild(span);
-      group.appendChild(label);
-    });
+    if (engine === "edge") {
+      VOICES.edge.forEach(function (v, idx) {
+        var label = document.createElement("label");
+        var input = document.createElement("input");
+        input.type = "radio";
+        input.name = "voice";
+        input.value = v.value;
+        if (idx === 0) input.checked = true;
+        var span = document.createElement("span");
+        span.textContent = v.label;
+        label.appendChild(input);
+        label.appendChild(span);
+        group.appendChild(label);
+      });
+    } else {
+      // 30 voices do not fit as radio buttons — use a grouped dropdown.
+      var select = document.createElement("select");
+      select.id = "voiceSelect";
+      buildVoiceOptions(select, "Kore");
+      group.appendChild(select);
+    }
     // Speed applies to Edge only — the Gemini endpoint takes no speed parameter.
     var isGemini = engine === "gemini";
     $("speed").disabled = isGemini;
@@ -923,6 +1059,391 @@
     $("counter").classList.toggle("over", n > 5000);
   }
   $("text").addEventListener("input", updateCounter);
+
+  /* ---------- Live mode (Gemini Live API, raw WebSocket + Web Audio, no SDK) ----------
+     The browser talks straight to Google's Live API. The Gemini API Key is
+     used ONLY in the WebSocket URL and is stored ONLY in this browser's
+     localStorage — it never goes to our Render server or into any file. */
+  var LIVE_WS_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
+  var LIVE_MODELS = ["gemini-live-2.5-flash-native-audio", "gemini-2.0-flash-live-001"];
+  var LS_LIVE_KEY = "ndrama-tts.liveApiKey";
+  var liveWs = null;
+  var liveCtx = null;
+  var liveMicStream = null;
+  var liveMicSource = null;
+  var liveProcessor = null;
+  var liveSetupDone = false;
+  var liveRunning = false;
+  var liveManualStop = false;
+  var liveFatal = false;
+  var liveModelIdx = 0;
+  var liveNextPlay = 0;
+  var livePlaySources = [];
+
+  function bytesToBase64(bytes) {
+    var bin = "";
+    var chunk = 0x8000;
+    for (var i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+  function base64ToBytes(b64) {
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+  function pcm16ToBase64(samples) {
+    return bytesToBase64(new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength));
+  }
+  function base64ToPcm16(b64) {
+    // Little-endian 16-bit PCM -> Float32Array (-1..1), via DataView.
+    var bytes = base64ToBytes(b64);
+    var n = Math.floor(bytes.length / 2);
+    var out = new Float32Array(n);
+    var view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    for (var i = 0; i < n; i++) out[i] = view.getInt16(i * 2, true) / 32768;
+    return out;
+  }
+  function resampleTo16k(input, inputRate) {
+    // Linear-interpolation downsample to 16 kHz 16-bit PCM for the mic.
+    var outLen = inputRate === 16000 ? input.length : Math.floor(input.length / (inputRate / 16000));
+    var out = new Int16Array(outLen);
+    var ratio = inputRate / 16000;
+    for (var i = 0; i < outLen; i++) {
+      var pos = inputRate === 16000 ? i : i * ratio;
+      var idx = Math.floor(pos);
+      var frac = pos - idx;
+      var a = input[idx] || 0;
+      var b = input[Math.min(idx + 1, input.length - 1)] || 0;
+      var v = a + (b - a) * frac;
+      v = Math.max(-1, Math.min(1, v));
+      out[i] = v < 0 ? v * 32768 : v * 32767;
+    }
+    return out;
+  }
+
+  function setLiveStatus(state, text) {
+    $("liveDot").className = "dot" + (state === "idle" ? "" : " " + state);
+    $("liveStatusText").textContent = text;
+  }
+  function showLiveError(msg) {
+    var box = $("liveError");
+    box.textContent = msg;
+    box.hidden = false;
+  }
+  function hideLiveError() { $("liveError").hidden = true; }
+  function appendTranscript(who, text) {
+    var box = $("liveTranscript");
+    var empty = box.querySelector(".empty");
+    if (empty) empty.remove();
+    var last = box.querySelector(".line:last-child");
+    if (last && last.dataset.who === who && text.indexOf(last.dataset.text) === 0 && text.length > last.dataset.text.length) {
+      last.dataset.text = text;
+      last.querySelector(".txt").textContent = text;
+      box.scrollTop = box.scrollHeight;
+      return;
+    }
+    var div = document.createElement("div");
+    div.className = "line";
+    div.dataset.who = who;
+    div.dataset.text = text;
+    var whoEl = document.createElement("span");
+    whoEl.className = "who";
+    whoEl.textContent = who === "user" ? "သင်: " : "Gemini: ";
+    var txtEl = document.createElement("span");
+    txtEl.className = "txt";
+    txtEl.textContent = text;
+    div.appendChild(whoEl);
+    div.appendChild(txtEl);
+    box.appendChild(div);
+    while (box.querySelectorAll(".line").length > 60) box.querySelector(".line").remove();
+    box.scrollTop = box.scrollHeight;
+  }
+  function playModelAudio(b64, mimeType) {
+    if (!liveCtx) return;
+    var rate = 24000;
+    var m = /rate=(\d+)/.exec(mimeType || "");
+    if (m) rate = parseInt(m[1], 10);
+    var samples = base64ToPcm16(b64);
+    if (!samples.length) return;
+    var buf = liveCtx.createBuffer(1, samples.length, rate);
+    buf.getChannelData(0).set(samples);
+    var src = liveCtx.createBufferSource();
+    src.buffer = buf;
+    src.connect(liveCtx.destination);
+    var t = Math.max(liveCtx.currentTime + 0.05, liveNextPlay);
+    try { src.start(t); } catch (e) { return; }
+    liveNextPlay = t + buf.duration;
+    livePlaySources.push(src);
+    src.onended = function () {
+      var k = livePlaySources.indexOf(src);
+      if (k >= 0) livePlaySources.splice(k, 1);
+    };
+    setLiveStatus("speaking", "Gemini ပြောနေပါတယ်…");
+  }
+  function stopPlayback() {
+    livePlaySources.slice().forEach(function (s) { try { s.stop(); } catch (e) {} });
+    livePlaySources = [];
+    liveNextPlay = 0;
+  }
+  function cleanupMic() {
+    if (liveProcessor) {
+      try { liveProcessor.disconnect(); } catch (e) {}
+      liveProcessor.onaudioprocess = null;
+      liveProcessor = null;
+    }
+    if (liveMicSource) { try { liveMicSource.disconnect(); } catch (e) {} liveMicSource = null; }
+    if (liveMicStream) {
+      liveMicStream.getTracks().forEach(function (t) { t.stop(); });
+      liveMicStream = null;
+    }
+  }
+  function setLiveStartButton(running) {
+    var btn = $("liveStart");
+    btn.textContent = running ? "ရပ်မယ်" : "Start — စကားပြောမယ်";
+    btn.classList.toggle("stop", running);
+  }
+  function resetLiveButton() {
+    setLiveStartButton(false);
+    $("liveVoice").disabled = false;
+    $("liveApiKey").disabled = false;
+  }
+
+  function handleLiveError(err) {
+    var code = err && err.code;
+    var msg = (err && err.message) || "";
+    var lower = msg.toLowerCase();
+    // Model not found -> fall back to the older model once.
+    if ((code === 404 || lower.indexOf("not found") >= 0) && liveModelIdx === 0 && !liveFatal) {
+      liveModelIdx = 1;
+      setLiveStatus("connecting", "gemini-live-2.5-flash-native-audio မရလို့ gemini-2.0-flash-live-001 ကို ပြောင်းသုံးနေပါတယ်…");
+      if (liveWs) { try { liveWs.close(); } catch (e) {} liveWs = null; }
+      connectLive();
+      return;
+    }
+    liveFatal = true;
+    liveRunning = false;
+    cleanupMic();
+    if (liveWs) { try { liveWs.close(); } catch (e) {} liveWs = null; }
+    if (code === 400 && (lower.indexOf("api key") >= 0 || lower.indexOf("api_key") >= 0)) {
+      setLiveStatus("error", "Gemini API Key မှားနေပါတယ်။");
+      showLiveError("Gemini API Key မှားနေပါတယ်။ Key ကို ပြန်စစ်ပါ။");
+    } else if (code === 403) {
+      setLiveStatus("error", "Gemini က ငြင်းလိုက်ပါတယ် (403)။");
+      showLiveError("Gemini က ငြင်းလိုက်ပါတယ် (403) — API key ရဲ့ billing / free tier မဖွင့်ထားလို့ ဖြစ်နိုင်ပါတယ်။");
+    } else if (code === 429) {
+      setLiveStatus("error", "Gemini quota ပြည့်သွားပါပြီ (429)။");
+      showLiveError("Gemini quota ပြည့်သွားပါပြီ (429)။ ခဏစောင့်ပြီးမှ ပြန်စမ်းပါ။");
+    } else if (code === 404) {
+      setLiveStatus("error", "Live မော်ဒယ် မတွေ့ပါ။");
+      showLiveError("Live မော်ဒယ် မတွေ့ပါ — မော်ဒယ်နာမည် ပြောင်းသွားတာ ဖြစ်နိုင်ပါတယ်။");
+    } else {
+      setLiveStatus("error", "Live အမှား" + (code ? " (" + code + ")" : "") + "။");
+      showLiveError("Live အမှားဖြစ်သွားပါတယ်" + (code ? " (" + code + ")" : "") + "။ " + (msg ? msg.slice(0, 200) : "ပြန်စမ်းကြည့်ပါ။"));
+    }
+    resetLiveButton();
+  }
+
+  function connectLive() {
+    var key = ($("liveApiKey").value || "").trim();
+    liveSetupDone = false;
+    setLiveStatus("connecting", "Gemini Live ကို ချိတ်နေပါတယ်… (" + LIVE_MODELS[liveModelIdx] + ")");
+    var ws;
+    try {
+      ws = new WebSocket(LIVE_WS_URL + "?key=" + encodeURIComponent(key));
+    } catch (e) {
+      liveRunning = false;
+      setLiveStatus("error", "ချိတ်ဆက်မှု မအောင်မြင်ပါ။");
+      showLiveError("Live ချိတ်ဆက်မှု မအောင်မြင်ပါ။ အင်တာနက် / API Key ကို စစ်ပြီး ပြန်စမ်းပါ။");
+      resetLiveButton();
+      return;
+    }
+    liveWs = ws;
+    ws.onopen = function () {
+      if (ws !== liveWs) return;
+      ws.send(JSON.stringify({
+        setup: {
+          model: "models/" + LIVE_MODELS[liveModelIdx],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: $("liveVoice").value || "Kore" } } }
+          },
+          systemInstruction: { parts: [{ text: "မြန်မာလို ပြောပါ။ အဖြေတိုင်းကို မြန်မာစကားနဲ့ပဲ ဖြေပါ။ တိုတိုနဲ့ သဘာဝကျကျ၊ သူငယ်ချင်းနဲ့ စကားပြောသလို ပြောပါ။" }] },
+          inputAudioTranscription: {},
+          outputAudioTranscription: {}
+        }
+      }));
+    };
+    ws.onmessage = function (ev) {
+      if (ws !== liveWs) return;
+      var msg;
+      try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      if (msg.error) { handleLiveError(msg.error); return; }
+      if (msg.setupComplete) {
+        liveSetupDone = true;
+        setLiveStatus("listening", "နားထောင်နေပါတယ် — မြန်မာလို ပြောလိုက်ပါ။");
+        return;
+      }
+      var sc = msg.serverContent;
+      if (!sc) return;
+      if (sc.modelTurn && sc.modelTurn.parts) {
+        sc.modelTurn.parts.forEach(function (part) {
+          if (part.inlineData && part.inlineData.data) {
+            playModelAudio(part.inlineData.data, part.inlineData.mimeType || "");
+          }
+        });
+      }
+      if (sc.inputTranscription && sc.inputTranscription.text) {
+        appendTranscript("user", sc.inputTranscription.text);
+      }
+      if (sc.outputTranscription && sc.outputTranscription.text) {
+        appendTranscript("model", sc.outputTranscription.text);
+      }
+      if (sc.interrupted) {
+        stopPlayback();
+        setLiveStatus("listening", "နားထောင်နေပါတယ် — မြန်မာလို ပြောလိုက်ပါ။");
+      }
+      if (sc.turnComplete) {
+        setLiveStatus("listening", "နားထောင်နေပါတယ် — မြန်မာလို ပြောလိုက်ပါ။");
+      }
+    };
+    ws.onerror = function () { /* onclose carries the detail */ };
+    ws.onclose = function (ev) {
+      if (ws !== liveWs) return;
+      liveWs = null;
+      if (liveManualStop || !liveRunning) return;
+      // Unexpected close — fall back once on 1008 (first model only).
+      if (liveModelIdx === 0 && !liveFatal && (ev.code === 1008 || ev.code === 1011)) {
+        liveModelIdx = 1;
+        setLiveStatus("connecting", "gemini-live-2.5-flash-native-audio မရလို့ gemini-2.0-flash-live-001 ကို ပြောင်းသုံးနေပါတယ်…");
+        connectLive();
+        return;
+      }
+      liveRunning = false;
+      cleanupMic();
+      setLiveStatus("error", "ချိတ်ဆက်မှု ပြတ်သွားပါတယ် (code " + ev.code + ")။");
+      showLiveError("Live ချိတ်ဆက်မှု ပြတ်သွားပါတယ်။ အင်တာနက် / API Key ကို စစ်ပြီး ပြန်စမ်းပါ။");
+      resetLiveButton();
+    };
+  }
+
+  function startLive() {
+    hideLiveError();
+    var key = ($("liveApiKey").value || "").trim();
+    if (!key) {
+      showLiveError("Gemini API Key မထည့်ရသေးပါ။ အပေါ်က Key နေရာမှာ ထည့်ပါ။");
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showLiveError("ဒီ browser / စာမျက်နှာမှာ မိုက်ခရိုဖုန်း သုံးလို့ မရပါ (HTTPS လိုပါတယ်)။");
+      return;
+    }
+    liveFatal = false;
+    liveManualStop = false;
+    liveModelIdx = 0;
+    liveRunning = true;
+    setLiveStartButton(true);
+    $("liveVoice").disabled = true;
+    $("liveApiKey").disabled = true;
+    setLiveStatus("connecting", "မိုက်ခရိုဖုန်း ဖွင့်နေပါတယ်…");
+    if (!liveCtx) {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        liveCtx = new AC();
+      } catch (e) {
+        liveRunning = false;
+        resetLiveButton();
+        setLiveStatus("error", "အသံ စနစ် ဖွင့်မရပါ။");
+        showLiveError("Browser ရဲ့ အသံ စနစ် ဖွင့်မရပါ။ တခြား browser နဲ့ စမ်းကြည့်ပါ။");
+        return;
+      }
+    }
+    if (liveCtx.state === "suspended") liveCtx.resume().catch(function () {});
+    liveNextPlay = 0;
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } })
+      .then(function (stream) {
+        if (!liveRunning) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+        liveMicStream = stream;
+        liveMicSource = liveCtx.createMediaStreamSource(stream);
+        liveProcessor = liveCtx.createScriptProcessor(4096, 1, 1);
+        var mute = liveCtx.createGain();
+        mute.gain.value = 0;
+        liveProcessor.onaudioprocess = function (ev) {
+          if (!liveRunning || !liveSetupDone || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+          var input = ev.inputBuffer.getChannelData(0);
+          var pcm = resampleTo16k(input, liveCtx.sampleRate);
+          try {
+            liveWs.send(JSON.stringify({ realtimeInput: { audio: { mimeType: "audio/pcm;rate=16000", data: pcm16ToBase64(pcm) } } }));
+          } catch (e) { /* socket closing — onclose handles it */ }
+        };
+        liveMicSource.connect(liveProcessor);
+        liveProcessor.connect(mute);
+        mute.connect(liveCtx.destination);
+        connectLive();
+      })
+      .catch(function (err) {
+        liveRunning = false;
+        setLiveStartButton(false);
+        $("liveVoice").disabled = false;
+        $("liveApiKey").disabled = false;
+        if (err && err.name === "NotAllowedError") {
+          setLiveStatus("error", "မိုက်ခရိုဖုန်း သုံးခွင့် မရပါ။");
+          showLiveError("မိုက်ခရိုဖုန်း သုံးခွင့် မရပါ။ Browser ရဲ့ မိုက်ခရိုဖုန်း ခွင့်ပြုချက်ကို ဖွင့်ပေးပြီး ပြန်စမ်းပါ။");
+        } else if (err && err.name === "NotFoundError") {
+          setLiveStatus("error", "မိုက်ခရိုဖုန်း မတွေ့ပါ။");
+          showLiveError("မိုက်ခရိုဖုန်း မတွေ့ပါ။ မိုက်ပါတဲ့ စက်နဲ့ ပြန်စမ်းပါ။");
+        } else {
+          setLiveStatus("error", "မိုက်ခရိုဖုန်း ဖွင့်မရပါ။");
+          showLiveError("မိုက်ခရိုဖုန်း ဖွင့်မရပါ။ ပြန်စမ်းကြည့်ပါ။");
+        }
+      });
+  }
+
+  function stopLive() {
+    liveRunning = false;
+    liveManualStop = true;
+    if (liveWs) { try { liveWs.close(1000, "stopped"); } catch (e) {} liveWs = null; }
+    cleanupMic();
+    stopPlayback();
+    setLiveStartButton(false);
+    $("liveVoice").disabled = false;
+    $("liveApiKey").disabled = false;
+    setLiveStatus("idle", "ရပ်လိုက်ပါပြီ — ထပ်ပြောချင်ရင် Start ကို ထပ်နှိပ်ပါ။");
+  }
+
+  /* ---------- mode tabs ---------- */
+  function showMode(mode) {
+    var isLive = mode === "live";
+    $("ttsSection").hidden = isLive;
+    $("liveSection").hidden = !isLive;
+    $("tabTts").setAttribute("aria-selected", String(!isLive));
+    $("tabLive").setAttribute("aria-selected", String(isLive));
+    if (!isLive && liveRunning) stopLive();
+  }
+  $("tabTts").addEventListener("click", function () { showMode("tts"); });
+  $("tabLive").addEventListener("click", function () { showMode("live"); });
+
+  /* ---------- Live wiring ---------- */
+  buildVoiceOptions($("liveVoice"), "Kore");
+  try {
+    var savedLiveKey = localStorage.getItem(LS_LIVE_KEY);
+    if (savedLiveKey) $("liveApiKey").value = savedLiveKey;
+  } catch (e) { /* private mode — key just won't be remembered */ }
+  $("liveApiKey").addEventListener("change", function () {
+    try { localStorage.setItem(LS_LIVE_KEY, $("liveApiKey").value); } catch (e) {}
+  });
+  $("toggleLiveKey").addEventListener("click", function () {
+    var input = $("liveApiKey");
+    var show = input.type === "password";
+    input.type = show ? "text" : "password";
+    $("toggleLiveKey").textContent = show ? "ဖျောက်မယ်" : "ပြမယ်";
+  });
+  $("liveStart").addEventListener("click", function () {
+    if (liveRunning) stopLive(); else startLive();
+  });
+  window.addEventListener("beforeunload", function () { if (liveRunning) stopLive(); });
 
   /* ---------- init ---------- */
   renderVoices();
