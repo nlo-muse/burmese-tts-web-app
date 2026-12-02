@@ -228,7 +228,7 @@
 <main>
   <header>
     <h1><span class="gold">N Drama</span> TTS</h1>
-    <p class="tagline">မင်းနဲ့ငါ သုံးဖို့ မြန်မာအသံထုတ်စက် — ကိုယ့် Render ဆာဗာနဲ့ တိုက်ရိုက်ချိတ်ထားတယ်။</p>
+    <p class="tagline">မင်းနဲ့ငါ သုံးဖို့ မြန်မာအသံထုတ်စက် — Edge က ကိုယ့် Render ဆာဗာနဲ့၊ Gemini က Google ဆီ တိုက်ရိုက်။</p>
     <div class="status" id="statusBox">
       <div><span class="dot wait" id="statusDot"></span><span id="statusEdge">ဆာဗာကို စစ်နေပါတယ်…</span></div>
       <div id="statusGemini">Gemini: စစ်နေပါတယ်…</div>
@@ -243,12 +243,12 @@
       <input type="text" id="apiBase" value="https://agent-a-tts-server.onrender.com" autocomplete="off" spellcheck="false">
     </div>
     <div class="field">
-      <label for="ownerKey">Owner Key — Gemini သုံးဖို့သာ လိုပါတယ်</label>
+      <label for="geminiKey">Gemini API Key — Gemini TTS နဲ့ Live နှစ်ခုလုံး ဒီ Key တစ်ခုတည်းနဲ့ သုံးပါတယ်</label>
       <div class="key-row">
-        <input type="password" id="ownerKey" placeholder="Owner Key ရိုက်ထည့်ပါ" autocomplete="off" spellcheck="false">
-        <button type="button" id="toggleKey">ပြမယ်</button>
+        <input type="password" id="geminiKey" placeholder="Gemini API Key ရိုက်ထည့်ပါ" autocomplete="off" spellcheck="false">
+        <button type="button" id="toggleGeminiKey">ပြမယ်</button>
       </div>
-      <p class="note">🔒 Key က ဒီ browser ထဲမှာပဲ သိမ်းထားပါတယ် — ဘယ်ဆာဗာကိုမှ အပြင် မပို့ပါဘူး၊ repo ထဲလည်း လုံးဝ မရှိပါဘူး။ တခြား browser / ဖုန်းမှာ သုံးမယ်ဆို အဲဒီမှာ ထပ်ထည့်ရပါမယ်။</p>
+      <p class="note">🔒 ဒီ Key တစ်ခုတည်းပဲ လိုပါတယ် — ဒီ browser ထဲမှာပဲ သိမ်းထားပါတယ်။ Google ရဲ့ Gemini API (generativelanguage.googleapis.com) ဆီကိုပဲ ပို့ပါတယ် — ဘယ်ဆာဗာကိုမှ မပို့ပါဘူး၊ repo ထဲလည်း လုံးဝ မရှိပါဘူး။ အခမဲ့ Key ကို <a href="https://aistudio.google.com" target="_blank" rel="noopener" style="color:var(--accent)">Google AI Studio</a> ကနေ ယူလို့ရပါတယ်။ တခြား browser / ဖုန်းမှာ သုံးမယ်ဆို အဲဒီမှာ ထပ်ထည့်ရပါမယ်။</p>
     </div>
   </section>
 
@@ -276,7 +276,7 @@
     <div class="field" style="margin-top:16px">
       <label for="speed">အသံနှုန်း — <span class="speed-val" id="speedVal">1.20x <span class="rate">(+20%)</span></span></label>
       <input type="range" id="speed" min="0.80" max="1.50" step="0.05" value="1.20">
-      <p class="note" id="speedNote" hidden>Gemini မှာ အသံနှုန်း ချိန်လို့ မရပါ — ဆာဗာက speed ပေးတာ မထောက်ပံ့ပါဘူး။</p>
+      <p class="note" id="speedNote" hidden>Gemini မှာ အသံနှုန်း ချိန်လို့ မရပါ — Google ရဲ့ TTS API က speed မထောက်ပံ့ပါဘူး။</p>
     </div>
 
     <div class="switch-row">
@@ -322,16 +322,7 @@
 
   <section id="liveSection" hidden>
     <h2>Live — အသံနဲ့ တိုက်ရိုက်စကားပြောပါ</h2>
-    <p class="hint">Gemini နဲ့ အသံနဲ့ တိုက်ရိုက် စကားပြောလို့ရပါတယ်။ Start ကို နှိပ်ပြီး မိုက်ခရိုဖုန်းနဲ့ မြန်မာလို ပြောလိုက်ရုံပဲ — Gemini က မြန်မာလို ပြန်ဖြေပါလိမ့်မယ်။</p>
-
-    <div class="field">
-      <label for="liveApiKey">Gemini API Key — Live သုံးဖို့သာ လိုပါတယ်</label>
-      <div class="key-row">
-        <input type="password" id="liveApiKey" placeholder="Gemini API Key ရိုက်ထည့်ပါ" autocomplete="off" spellcheck="false">
-        <button type="button" id="toggleLiveKey">ပြမယ်</button>
-      </div>
-      <p class="note">🔒 ဒီ Key က အပေါ်က Owner Key နဲ့ မတူပါဘူး — Gemini Live ကို တိုက်ရိုက်ချိတ်ဖို့ သုံးတာပါ။ ဒီ browser ထဲမှာပဲ သိမ်းထားပါတယ် — ဘယ်ဆာဗာကိုမှ အပြင် မပို့ပါဘူး၊ repo ထဲလည်း လုံးဝ မရှိပါဘူး။ တခြား browser / ဖုန်းမှာ သုံးမယ်ဆို အဲဒီမှာ ထပ်ထည့်ရပါမယ်။</p>
-    </div>
+    <p class="hint">Gemini နဲ့ အသံနဲ့ တိုက်ရိုက် စကားပြောလို့ရပါတယ်။ Gemini API Key ကို Settings ထဲက နေရာမှာ တစ်ခါ ထည့်ထားရုံပဲ — Start ကို နှိပ်ပြီး မိုက်ခရိုဖုန်းနဲ့ မြန်မာလို ပြောလိုက်ရုံပဲ၊ Gemini က မြန်မာလို ပြန်ဖြေပါလိမ့်မယ်။</p>
 
     <div class="field">
       <label for="liveVoice">အသံ</label>
@@ -350,7 +341,7 @@
   </section>
 
   <footer>
-    <p>API: <code>POST /api/synthesize</code> (Edge) · <code>POST /api/gemini/tts</code> (Gemini) · <code>GET /api/health</code> · <code>GET /api/gemini/status</code></p>
+    <p>Edge: <code>POST /api/synthesize</code> (ကိုယ့် Render ဆာဗာ) · Gemini TTS: Google ဆီ တိုက်ရိုက် <code>POST /v1beta/models/gemini-2.5-flash-preview-tts:generateContent</code> · Live: Google Live API WebSocket</p>
     <p>Edge အသံက MP3၊ Gemini အသံက WAV နဲ့ ပြန်လာပါတယ်။ Gemini မှာ အသံနှုန်း (speed) ချိန်လို့ မရပါ။</p>
     <p>Gemini TTS အခမဲ့ tier: တစ်နေ့ model တစ်ခုကို ~၁၀–၁၅ ကြိမ်ခန့်သာ ရပါတယ် — ကျော်သွားရင် 429 ပြပြီး ခဏစောင့်ရပါမယ်။ Live လည်း ဒီ quota ထဲကပဲ သုံးတာပါ။</p>
   </footer>
@@ -365,7 +356,7 @@
     return ($("apiBase").value || "").trim().replace(/\/+$/, "");
   }
   function apiUrl(path) { return apiBase() + path; }
-  function ownerKey() { return ($("ownerKey").value || "").trim(); }
+  function geminiKey() { return ($("geminiKey").value || "").trim(); }
   function nowTime() {
     return new Date().toLocaleTimeString("my-MM", { hour: "2-digit", minute: "2-digit" });
   }
@@ -510,13 +501,20 @@
 
   /* ---------- persistence (browser only, never in a file) ---------- */
   var LS_BASE = "ndrama-tts.apiBase";
-  var LS_KEY = "ndrama-tts.ownerKey";
+  var LS_KEY = "ndrama-tts.geminiApiKey";
   var LS_PREFS = "ndrama-tts.prefs";
   try {
     var savedBase = localStorage.getItem(LS_BASE);
     if (savedBase) $("apiBase").value = savedBase;
+    // One-time migration: the old Live tab had its own saved key — reuse it
+    // as the single shared Gemini API Key, then forget the old entry.
+    var oldLiveKey = localStorage.getItem("ndrama-tts.liveApiKey");
+    if (oldLiveKey && !localStorage.getItem(LS_KEY)) {
+      localStorage.setItem(LS_KEY, oldLiveKey);
+    }
+    try { localStorage.removeItem("ndrama-tts.liveApiKey"); } catch (e2) {}
     var savedKey = localStorage.getItem(LS_KEY);
-    if (savedKey) $("ownerKey").value = savedKey;
+    if (savedKey) $("geminiKey").value = savedKey;
     var prefs = JSON.parse(localStorage.getItem(LS_PREFS) || "{}");
     if (prefs.engine) {
       var eng = document.querySelector('input[name="engine"][value="' + prefs.engine + '"]');
@@ -528,7 +526,7 @@
   function savePrefs() {
     try {
       localStorage.setItem(LS_BASE, $("apiBase").value.trim());
-      localStorage.setItem(LS_KEY, $("ownerKey").value);
+      localStorage.setItem(LS_KEY, $("geminiKey").value);
       localStorage.setItem(LS_PREFS, JSON.stringify({
         engine: currentEngine(),
         speed: $("speed").value,
@@ -544,8 +542,15 @@
     $("statusGemini").innerHTML = geminiHtml;
     $("statusDot").className = "dot" + (ok === true ? "" : ok === false ? " off" : " wait");
   }
+  function geminiStatusLine() {
+    // No server check for Gemini anymore — it goes straight to Google, so
+    // all we can show is whether a key is saved in this browser.
+    return geminiKey()
+      ? "Gemini: <span class=\"ok\">API Key ထည့်ပြီးပြီ (Google ဆီ တိုက်ရိုက်)</span>"
+      : "Gemini: API Key မထည့်ရသေးပါ";
+  }
   function checkStatus() {
-    setStatus("ဆာဗာကို စစ်နေပါတယ်…", "Gemini: စစ်နေပါတယ်…", null);
+    setStatus("ဆာဗာကို စစ်နေပါတယ်…", geminiStatusLine(), null);
     var ctl = new AbortController();
     var to = setTimeout(function () { ctl.abort(); }, 15000);
     fetch(apiUrl("/api/health"), { signal: ctl.signal })
@@ -556,52 +561,15 @@
       .then(function (d) {
         clearTimeout(to);
         if (d && d.ok) {
-          setStatus("Edge: <span class=\"ok\">အဆင်သင့်</span>", "Gemini: စစ်နေပါတယ်…", true);
+          setStatus("Edge: <span class=\"ok\">အဆင်သင့်</span>", geminiStatusLine(), true);
         } else {
-          setStatus("Edge: <span class=\"bad\">ဆာဗာ အဖြေမမှန်ပါ</span>", "Gemini: မသိပါ", false);
-          return;
+          setStatus("Edge: <span class=\"bad\">ဆာဗာ အဖြေမမှန်ပါ</span>", geminiStatusLine(), false);
         }
-        // Gemini status needs the owner key; without it we can only say so.
-        if (!ownerKey()) {
-          $("statusGemini").innerHTML = "Gemini: Owner Key မထည့်ရသေးပါ";
-          return;
-        }
-        var ctl2 = new AbortController();
-        var to2 = setTimeout(function () { ctl2.abort(); }, 15000);
-        fetch(apiUrl("/api/gemini/status"), {
-          headers: { "X-Owner-Key": ownerKey() },
-          signal: ctl2.signal
-        })
-          .then(function (r) {
-            clearTimeout(to2);
-            if (r.status === 401) throw { code: 401 };
-            if (r.status === 503) throw { code: 503 };
-            if (!r.ok) throw new Error("HTTP " + r.status);
-            return r.json();
-          })
-          .then(function (g) {
-            if (g && g.configured) {
-              $("statusGemini").innerHTML = "Gemini: <span class=\"ok\">အဆင်သင့်" +
-                (g.model ? " (" + g.model + ")" : "") + "</span>";
-            } else {
-              $("statusGemini").innerHTML = "Gemini: <span class=\"bad\">ဆာဗာမှာ မပြင်ဆင်ထားပါ</span>";
-            }
-          })
-          .catch(function (e) {
-            clearTimeout(to2);
-            if (e && e.code === 401) {
-              $("statusGemini").innerHTML = "Gemini: <span class=\"bad\">Owner Key မှားနေပါတယ်</span>";
-            } else if (e && e.code === 503) {
-              $("statusGemini").innerHTML = "Gemini: <span class=\"bad\">ဆာဗာမှာ ပိတ်ထားပါတယ်</span>";
-            } else {
-              $("statusGemini").innerHTML = "Gemini: <span class=\"bad\">စစ်မရပါ</span>";
-            }
-          });
       })
       .catch(function () {
         clearTimeout(to);
         setStatus("Edge: <span class=\"bad\">ဆာဗာကို ချိတ်မရ</span> — API လိပ်စာ မှန်လား၊ အင်တာနက် ရှိလား စစ်ပါ။",
-          "Gemini: မသိပါ", false);
+          geminiStatusLine(), false);
       });
   }
 
@@ -621,11 +589,14 @@
 
   function friendlyError(status, detail) {
     var d = detail || "";
-    if (status === 401) return "Owner Key မှားနေပါတယ် (သို့) မထည့်ရသေးပါ။ Key ကို ပြန်စစ်ပါ။";
-    if (status === 403) return "Gemini က ငြင်းလိုက်ပါတယ် (403) — API key ရဲ့ billing / ငွေပေးချေမှု မဖွင့်ထားလို့ ဖြစ်နိုင်ပါတယ်။ ဆာဗာရဲ့ Gemini key ကို စစ်ပါ။" + (d ? " ဆာဗာအဖြေ: " + d : "");
+    if (status === 401) return "Gemini API Key မှားနေပါတယ် (သို့) မထည့်ရသေးပါ။ Key ကို ပြန်စစ်ပါ။";
+    if (status === 403) return "Gemini က ငြင်းလိုက်ပါတယ် (403) — API key ရဲ့ billing / free tier မဖွင့်ထားလို့ ဖြစ်နိုင်ပါတယ်။" + (d ? " Google အဖြေ: " + d : "");
     if (status === 429) return "Gemini quota ပြည့်သွားပါပြီ (429)။ ခဏစောင့်ပြီးမှ ပြန်စမ်းပါ — တစ်ကြောင်းချင်း ခွာထုတ်ရင် ပိုအဆင်ပြေပါတယ်။";
-    if (status === 503) return "ဆာဗာမှာ ဒီ feature မပြင်ဆင်ထားသေးပါ (503)။ Owner Key / Gemini key ကို ဆာဗာမှာ စစ်ပါ။";
-    if (status === 400) return d || "တောင်းဆိုမှု မှားနေပါတယ် (400) — စာသား ၅၀၀၀ လုံး ကျော်နေလား၊ ဒိုင်ယာလော့ဂ်မှာ နှစ်ယောက်စလုံး ပါရဲ့လား စစ်ပါ။";
+    if (status === 503) return "Gemini ဘက်မှာ ခဏ အဆင်မပြေပါ (503)။ ခဏနေမှ ပြန်စမ်းပါ။";
+    if (status === 400) {
+      if (/api key/i.test(d)) return "Gemini API Key မှားနေပါတယ်။ Key ကို ပြန်စစ်ပါ။";
+      return d || "တောင်းဆိုမှု မှားနေပါတယ် (400) — စာသား ၅၀၀၀ လုံး ကျော်နေလား၊ ဒိုင်ယာလော့ဂ်မှာ နှစ်ယောက်စလုံး ပါရဲ့လား စစ်ပါ။";
+    }
     if (status === 500 || status === 502) return "ဆာဗာမှာ အမှားဖြစ်နေပါတယ် (" + status + ")။ ခဏနေမှ ပြန်စမ်းပါ။" + (d ? " " + d : "");
     if (status) return "အမှား (" + status + ")" + (d ? ": " + d : "");
     return d || "ဆာဗာကို ဆက်သွယ်၍ မရပါ။ API လိပ်စာ မှန်လား၊ အင်တာနက် ရှိလား စစ်ပါ။";
@@ -635,7 +606,9 @@
       var detail = "";
       try {
         var j = JSON.parse(t);
+        // Our Render server uses {detail}; Google's API uses {error: {message}}.
         if (j && typeof j.detail === "string") detail = j.detail;
+        else if (j && j.error && typeof j.error.message === "string") detail = j.error.message;
       } catch (e) { detail = t.slice(0, 200); }
       return { status: resp.status, detail: detail };
     });
@@ -654,18 +627,100 @@
       return resp.blob();
     });
   }
-  function synthGemini(body, signal) {
-    // POST /api/gemini/tts {text, voice?, speakers?, style?} -> audio/wav. X-Owner-Key required.
-    // No speed/rate parameter exists on this endpoint.
-    return fetch(apiUrl("/api/gemini/tts"), {
+  /* ---------- Gemini TTS direct to Google (no Render server) ----------
+     POST /v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=API_KEY
+     Single-speaker: generationConfig {responseModalities: ["AUDIO"],
+       speechConfig: {voiceConfig: {prebuiltVoiceConfig: {voiceName}}}}
+     Multi-speaker: speechConfig: {multiSpeakerVoiceConfig:
+       {speakerVoiceConfigs: [{speaker, voiceConfig: {prebuiltVoiceConfig: {voiceName}}}]}},
+       and the text lines start with "Name: ..." matching the speaker names.
+     Response: candidates[0].content.parts[].inlineData — base64 audio.
+     2.5-flash-preview-tts returns raw PCM (audio/L16, 24 kHz mono 16-bit),
+     so we wrap it in a WAV header; a WAV mimeType is used as-is. */
+  var GEMINI_TTS_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent";
+  function pcmToWav(pcmBytes, sampleRate) {
+    var dataLen = pcmBytes.length;
+    var buf = new ArrayBuffer(44 + dataLen);
+    var v = new DataView(buf);
+    function wstr(off, s) { for (var i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); }
+    wstr(0, "RIFF");
+    v.setUint32(4, 36 + dataLen, true);
+    wstr(8, "WAVE");
+    wstr(12, "fmt ");
+    v.setUint32(16, 16, true); // PCM chunk size
+    v.setUint16(20, 1, true); // PCM format
+    v.setUint16(22, 1, true); // mono
+    v.setUint32(24, sampleRate, true);
+    v.setUint32(28, sampleRate * 2, true); // byte rate
+    v.setUint16(32, 2, true); // block align
+    v.setUint16(34, 16, true); // bits per sample
+    wstr(36, "data");
+    v.setUint32(40, dataLen, true);
+    new Uint8Array(buf, 44).set(pcmBytes);
+    return new Blob([buf], { type: "audio/wav" });
+  }
+  function geminiAudioToBlob(part) {
+    // part = {inlineData: {mimeType, data}} — data is base64 audio.
+    var bytes = base64ToBytes(part.inlineData.data || "");
+    if (!bytes.length) return null;
+    var mime = (part.inlineData.mimeType || "").toLowerCase();
+    if (mime.indexOf("wav") >= 0) return new Blob([bytes], { type: "audio/wav" });
+    var rate = 24000;
+    var m = /rate=(\d+)/.exec(mime);
+    if (m) rate = parseInt(m[1], 10);
+    return pcmToWav(bytes, rate);
+  }
+  function callGeminiTts(body, signal) {
+    var key = geminiKey();
+    return fetch(GEMINI_TTS_URL + "?key=" + encodeURIComponent(key), {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Owner-Key": ownerKey() },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal: signal
     }).then(function (resp) {
       if (!resp.ok) return parseErrorResponse(resp).then(function (e) { throw e; });
-      return resp.blob();
+      return resp.json();
+    }).then(function (data) {
+      var parts = data && data.candidates && data.candidates[0] &&
+        data.candidates[0].content && data.candidates[0].content.parts;
+      if (!parts) throw { status: 0, detail: "Gemini က အသံ ပြန်မပေးပါ။ ပြန်စမ်းကြည့်ပါ။" };
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].inlineData && parts[i].inlineData.data) {
+          var blob = geminiAudioToBlob(parts[i]);
+          if (blob) return blob;
+        }
+      }
+      throw { status: 0, detail: "Gemini က အသံ ပြန်မပေးပါ။ ပြန်စမ်းကြည့်ပါ။" };
     });
+  }
+  function synthGeminiSingle(text, voice, signal) {
+    return callGeminiTts({
+      contents: [{ parts: [{ text: text }] }],
+      generationConfig: {
+        responseModalities: ["AUDIO"],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
+      }
+    }, signal);
+  }
+  function synthGeminiDialogue(text, signal) {
+    // One multi-speaker call: speaker names in the text ("မ:" / "ကို:")
+    // must match the speaker names in multiSpeakerVoiceConfig.
+    return callGeminiTts({
+      contents: [{ parts: [{ text: text }] }],
+      generationConfig: {
+        responseModalities: ["AUDIO"],
+        speechConfig: {
+          multiSpeakerVoiceConfig: {
+            speakerVoiceConfigs: GEMINI_DIALOGUE.map(function (s) {
+              return {
+                speaker: s.speaker,
+                voiceConfig: { prebuiltVoiceConfig: { voiceName: s.voice } }
+              };
+            })
+          }
+        }
+      }
+    }, signal);
   }
 
   /* ---------- dialogue parsing ---------- */
@@ -701,8 +756,9 @@
     return segments.filter(function (s) { return s.text.trim(); });
   }
   function normalizeForGemini(text) {
-    // The server's Gemini dialogue splitter looks for the speaker names
-    // "မ" and "ကို" followed by ":" — so F:/M: prefixes must become မ:/ကို:.
+    // Multi-speaker text lines must start with the speaker name ("မ" / "ကို")
+    // followed by ":" — matching the speaker names in multiSpeakerVoiceConfig.
+    // So F:/M: prefixes must become မ:/ကို:.
     return text.split("\n").map(function (raw) {
       var line = raw;
       var m = line.match(/^\s*F\s*:\s*(.*)$/);
@@ -890,8 +946,8 @@
     var dialogue = $("dialogue").checked;
     var speed = parseFloat($("speed").value);
 
-    if (engine === "gemini" && !ownerKey()) {
-      showError("Gemini သုံးဖို့ Owner Key လိုပါတယ်။ အပေါ်က Owner Key နေရာမှာ ထည့်ပါ။");
+    if (engine === "gemini" && !geminiKey()) {
+      showError("Gemini သုံးဖို့ Gemini API Key လိုပါတယ်။ Settings ထဲက Gemini API Key နေရာမှာ ထည့်ပါ။");
       return;
     }
     if (engine === "gemini" && dialogue && !geminiDialogueHasBoth(text)) {
@@ -981,7 +1037,7 @@
       if (!dialogue) {
         var voice = selectedVoice().value;
         showProgress("Gemini အသံ ထုတ်နေပါတယ်… (" + selectedVoice().label + ")");
-        synthGemini({ text: text, voice: voice }, abortCtl.signal).then(function (blob) {
+        synthGeminiSingle(text, voice, abortCtl.signal).then(function (blob) {
           clearTimeout(abortTimer);
           hideProgress();
           setBusy(false);
@@ -996,9 +1052,10 @@
           addHistory(item);
         }).catch(fail);
       } else {
-        // Native multi-speaker: the server splits on "မ:" / "ကို:" and returns one WAV.
+        // One direct multi-speaker call: text lines carry "မ:" / "ကို:"
+        // matching the speaker names in multiSpeakerVoiceConfig.
         showProgress("Gemini ဒိုင်ယာလော့ဂ် ထုတ်နေပါတယ်… (Kore + Fenrir)");
-        synthGemini({ text: normalizeForGemini(text), speakers: GEMINI_DIALOGUE }, abortCtl.signal).then(function (blob) {
+        synthGeminiDialogue(normalizeForGemini(text), abortCtl.signal).then(function (blob) {
           clearTimeout(abortTimer);
           hideProgress();
           setBusy(false);
@@ -1036,15 +1093,15 @@
     savePrefs();
     $("text").focus();
   });
-  $("toggleKey").addEventListener("click", function () {
-    var input = $("ownerKey");
+  $("toggleGeminiKey").addEventListener("click", function () {
+    var input = $("geminiKey");
     var show = input.type === "password";
     input.type = show ? "text" : "password";
-    $("toggleKey").textContent = show ? "ဖျောက်မယ်" : "ပြမယ်";
+    $("toggleGeminiKey").textContent = show ? "ဖျောက်မယ်" : "ပြမယ်";
   });
   $("recheck").addEventListener("click", checkStatus);
   $("apiBase").addEventListener("change", function () { savePrefs(); checkStatus(); });
-  $("ownerKey").addEventListener("change", function () { savePrefs(); checkStatus(); });
+  $("geminiKey").addEventListener("change", function () { savePrefs(); checkStatus(); });
   document.querySelectorAll('input[name="engine"]').forEach(function (el) {
     el.addEventListener("change", function () { renderVoices(); savePrefs(); });
   });
@@ -1066,7 +1123,6 @@
      localStorage — it never goes to our Render server or into any file. */
   var LIVE_WS_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
   var LIVE_MODELS = ["gemini-live-2.5-flash-native-audio", "gemini-2.0-flash-live-001"];
-  var LS_LIVE_KEY = "ndrama-tts.liveApiKey";
   var liveWs = null;
   var liveCtx = null;
   var liveMicStream = null;
@@ -1208,7 +1264,6 @@
   function resetLiveButton() {
     setLiveStartButton(false);
     $("liveVoice").disabled = false;
-    $("liveApiKey").disabled = false;
   }
 
   function handleLiveError(err) {
@@ -1247,7 +1302,7 @@
   }
 
   function connectLive() {
-    var key = ($("liveApiKey").value || "").trim();
+    var key = geminiKey();
     liveSetupDone = false;
     setLiveStatus("connecting", "Gemini Live ကို ချိတ်နေပါတယ်… (" + LIVE_MODELS[liveModelIdx] + ")");
     var ws;
@@ -1331,9 +1386,9 @@
 
   function startLive() {
     hideLiveError();
-    var key = ($("liveApiKey").value || "").trim();
+    var key = geminiKey();
     if (!key) {
-      showLiveError("Gemini API Key မထည့်ရသေးပါ။ အပေါ်က Key နေရာမှာ ထည့်ပါ။");
+      showLiveError("Gemini API Key မထည့်ရသေးပါ။ Settings ထဲက Gemini API Key နေရာမှာ ထည့်ပါ။");
       return;
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -1346,7 +1401,6 @@
     liveRunning = true;
     setLiveStartButton(true);
     $("liveVoice").disabled = true;
-    $("liveApiKey").disabled = true;
     setLiveStatus("connecting", "မိုက်ခရိုဖုန်း ဖွင့်နေပါတယ်…");
     if (!liveCtx) {
       try {
@@ -1387,7 +1441,6 @@
         liveRunning = false;
         setLiveStartButton(false);
         $("liveVoice").disabled = false;
-        $("liveApiKey").disabled = false;
         if (err && err.name === "NotAllowedError") {
           setLiveStatus("error", "မိုက်ခရိုဖုန်း သုံးခွင့် မရပါ။");
           showLiveError("မိုက်ခရိုဖုန်း သုံးခွင့် မရပါ။ Browser ရဲ့ မိုက်ခရိုဖုန်း ခွင့်ပြုချက်ကို ဖွင့်ပေးပြီး ပြန်စမ်းပါ။");
@@ -1409,7 +1462,6 @@
     stopPlayback();
     setLiveStartButton(false);
     $("liveVoice").disabled = false;
-    $("liveApiKey").disabled = false;
     setLiveStatus("idle", "ရပ်လိုက်ပါပြီ — ထပ်ပြောချင်ရင် Start ကို ထပ်နှိပ်ပါ။");
   }
 
@@ -1426,20 +1478,8 @@
   $("tabLive").addEventListener("click", function () { showMode("live"); });
 
   /* ---------- Live wiring ---------- */
+  // Live uses the single shared Gemini API Key from Settings — no key field here.
   buildVoiceOptions($("liveVoice"), "Kore");
-  try {
-    var savedLiveKey = localStorage.getItem(LS_LIVE_KEY);
-    if (savedLiveKey) $("liveApiKey").value = savedLiveKey;
-  } catch (e) { /* private mode — key just won't be remembered */ }
-  $("liveApiKey").addEventListener("change", function () {
-    try { localStorage.setItem(LS_LIVE_KEY, $("liveApiKey").value); } catch (e) {}
-  });
-  $("toggleLiveKey").addEventListener("click", function () {
-    var input = $("liveApiKey");
-    var show = input.type === "password";
-    input.type = show ? "text" : "password";
-    $("toggleLiveKey").textContent = show ? "ဖျောက်မယ်" : "ပြမယ်";
-  });
   $("liveStart").addEventListener("click", function () {
     if (liveRunning) stopLive(); else startLive();
   });
