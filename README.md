@@ -57,7 +57,7 @@ It is a static page that calls the Render API, so any static host works:
 - **GitHub Pages** — Settings → Pages → deploy from the `main` branch, root
   folder. The app will be live at `https://<user>.github.io/burmese-tts-web-app/`.
 
-The API base URL defaults to `https://burmese-voice-tts-server.onrender.com`
+The API base URL defaults to `https://agent-a-tts-server.onrender.com` (Agent A's own server; the earlier `https://burmese-voice-tts-server.onrender.com` still works and can be pasted into the API base field as a fallback)
 and can be changed in the app (saved in that browser's `localStorage`).
 
 ## How the Gemini owner key works
