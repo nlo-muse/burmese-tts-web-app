@@ -27,6 +27,8 @@ with a single Gemini API key.
 - **Speed slider 0.80–1.50x, default 1.20x — Edge only.** The slider maps to
   the Edge `rate` parameter (`1.20x` → `"+20%"`). Google's Gemini TTS API
   has **no** speed parameter, so the slider is disabled in Gemini mode.
+- **Voice styles (အသံပုံစံ) — 20 modes, Gemini only.** A dropdown in the
+  TTS tab (default သဘာဝ). See the list below.
 - **Dialogue mode** — auto-splits lines by speaker. Start a female line with
   `မ:` (or `F:`) and a male line with `ကို:` (or `M:`). Lines without a prefix
   continue with the previous speaker. The colon is required, so a normal word
@@ -61,6 +63,63 @@ Sadachbia (Lively), Sadaltager (Knowledgeable), Schedar (Even), Umbriel
 All 30 are Google's free prebuilt Gemini TTS voices; the names pass straight
 through to the Gemini API. The dropdown defaults to `Kore`; dialogue mode
 uses `Kore` (female) + `Fenrir` (male).
+
+### အသံပုံစံ ၂၀ မျိုး (Voice styles — Gemini only)
+
+The TTS tab has an **အသံပုံစံ** dropdown (default **သဘာဝ**). The style is
+saved in the browser with the other preferences.
+
+| # | ပုံစံ | What it does (Gemini) |
+|---|---|---|
+| 1 | သဘာဝ | Natural — no style applied |
+| 2 | ရုပ်ရှင် ဇာတ်လမ်းပြော | Dramatic movie narrator |
+| 3 | ဟာသ | Humorous, playful |
+| 4 | တည်ငြိမ် | Calm, steady |
+| 5 | ထိတ်လန့် | Shocked, startled |
+| 6 | ခြောက်ခြား | Spooky, eerie, hushed |
+| 7 | သတင်းကြေငြာ | Professional news anchor |
+| 8 | တင်ဆက်သူ | Energetic TV show host |
+| 9 | ပျော်ရွှင် | Happy, joyful |
+| 10 | ဝမ်းနည်း | Sad, sorrowful |
+| 11 | ဒေါသ | Angry |
+| 12 | စိတ်လှုပ်ရှား | Excited, high-energy |
+| 13 | တိတ်တိတ်လေး | Whisper, soft |
+| 14 | နူးညံ့ | Gentle, soft |
+| 15 | လေးနက် | Serious, solemn |
+| 16 | ကြောက်ရွံ့ | Fearful, frightened |
+| 17 | ချစ်ခင် | Warm, affectionate, loving |
+| 18 | သနားစာနာ | Empathetic, compassionate |
+| 19 | ကဗျာဆန် | Lyrical poet, slow and musical |
+| 20 | စကားပြောပုံစံ | Casual, friendly conversation |
+
+**How the style is applied (Gemini):** the app calls Google directly with
+`gemini-2.5-flash-preview-tts` via `generateContent`, which has no
+`speech_metadata.style` field (that field exists only on the newer Gemini
+3.8 Interactions API). So for this endpoint the style is sent as an English
+instruction: **single-speaker** — the instruction is prepended to the text
+(e.g. `Read like a dramatic movie narrator: …`), the spoken content itself
+staying Burmese; **dialogue mode** — the instruction goes in the
+`generateContent` `systemInstruction` field instead, so it can never be
+spoken as dialogue and can never break the `မ:` / `ကို:` speaker parsing.
+The chosen style is also shown in the result/history line (e.g. `ပုံစံ: ဟာသ`).
+
+**Edge has no styles.** The server's `POST /api/synthesize` takes only
+`{text, voice, rate, pitch}` and the server calls Edge TTS without a style,
+and the `my-MM` voices do not support SSML styles — so the style is omitted
+for Edge on every mode, and the app shows a note under the picker when Edge
+is selected. (No additional Edge styles were found in the server code or the
+Gemini docs that would change this.)
+
+**Caveat — style is best-effort and untested end-to-end:** the current
+Gemini docs page documents style via `speech_metadata.style` on the 3.8
+Interactions API, and notes that 3.8 models treat text as a verbatim
+transcript — a "Say in … tone:" prefix can be read aloud as content on
+those models. The prepend-instruction approach is the documented mechanism
+for the earlier preview models (the docs page itself notes stage directions
+used to be embedded in plain text), and it is what this app uses for the
+2.5 endpoint, but the delivery should be checked by ear on the first real
+test with a key — especially for dialogue mode, where `systemInstruction`
+handling by the 2.5 TTS endpoint has not been verified.
 
 ## One Gemini API key — for Gemini TTS and Live
 
@@ -141,7 +200,7 @@ and can be changed in the app (saved in that browser's `localStorage`).
 | Call | Auth | Request | Returns |
 |---|---|---|---|
 | `POST /api/synthesize` (Render server) | none | `{text, voice, rate, pitch}` — `voice` e.g. `my-MM-NilarNeural`, `rate` e.g. `"+20%"`, `pitch` `"+0Hz"` | MP3 (`audio/mpeg`) |
-| `POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=API_KEY` (Google, direct) | Gemini API key (query param) | `{contents: [{parts: [{text}]}], generationConfig: {responseModalities: ["AUDIO"], speechConfig: {voiceConfig: {prebuiltVoiceConfig: {voiceName}}}}}` — single speaker; dialogue uses `speechConfig: {multiSpeakerVoiceConfig: {speakerVoiceConfigs: [{speaker, voiceConfig: {prebuiltVoiceConfig: {voiceName}}} × 2]}}` with `မ:` / `ကို:` lines in the text; text max 5000 chars; **no speed parameter** | `candidates[0].content.parts[].inlineData` — base64 audio. `2.5-flash-preview-tts` returns raw PCM (`audio/L16`, 24 kHz mono 16-bit), which the app wraps client-side into a WAV; a `audio/wav` mime type is used as-is |
+| `POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=API_KEY` (Google, direct) | Gemini API key (query param) | `{contents: [{parts: [{text}]}], generationConfig: {responseModalities: ["AUDIO"], speechConfig: {voiceConfig: {prebuiltVoiceConfig: {voiceName}}}}}` — single speaker; dialogue uses `speechConfig: {multiSpeakerVoiceConfig: {speakerVoiceConfigs: [{speaker, voiceConfig: {prebuiltVoiceConfig: {voiceName}}} × 2]}}` with `မ:` / `ကို:` lines in the text; text max 5000 chars; **no speed parameter**. **Voice style:** single-speaker prepends an English style instruction to the text (e.g. `Read like a dramatic movie narrator:`); dialogue puts it in `systemInstruction` instead | `candidates[0].content.parts[].inlineData` — base64 audio. `2.5-flash-preview-tts` returns raw PCM (`audio/L16`, 24 kHz mono 16-bit), which the app wraps client-side into a WAV; a `audio/wav` mime type is used as-is |
 | `GET /api/health` (Render server) | none | — | `{ok, service, clone, el, gemini, pub, v}` |
 | Live WebSocket `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=API_KEY` (Google, direct) | Gemini API key (query param) | `setup` (model, voice, Burmese system instruction, transcriptions) then `realtimeInput` audio chunks (16 kHz PCM) | 24 kHz PCM audio in `serverContent.modelTurn` + input/output transcriptions |
 

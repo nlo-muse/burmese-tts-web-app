@@ -274,6 +274,12 @@
     </div>
 
     <div class="field" style="margin-top:16px">
+      <label for="voiceStyle">အသံပုံစံ</label>
+      <select id="voiceStyle"></select>
+      <p class="note" id="styleNote" hidden>Edge အင်ဂျင်မှာ အသံပုံစံ မရပါ — အသံပုံစံက Gemini အင်ဂျင်မှာသာ အလုပ်လုပ်ပါတယ်။</p>
+    </div>
+
+    <div class="field" style="margin-top:16px">
       <label for="speed">အသံနှုန်း — <span class="speed-val" id="speedVal">1.20x <span class="rate">(+20%)</span></span></label>
       <input type="range" id="speed" min="0.80" max="1.50" step="0.05" value="1.20">
       <p class="note" id="speedNote" hidden>Gemini မှာ အသံနှုန်း ချိန်လို့ မရပါ — Google ရဲ့ TTS API က speed မထောက်ပံ့ပါဘူး။</p>
@@ -414,6 +420,77 @@
     { speaker: "ကို", voice: "Fenrir" }
   ];
 
+  /* ---------- voice styles (အသံပုံစံ) — Gemini only ----------
+     Docs basis (ai.google.dev/gemini-api/docs/speech-generation): the
+     current page documents the Gemini 3.8 Interactions API, where style
+     goes in speech_metadata.style — that field does NOT exist on the
+     generateContent endpoint this app uses (gemini-2.5-flash-preview-tts).
+     For the earlier preview models the documented mechanism was a style
+     instruction embedded in the text ("Unlike earlier preview models where
+     stage directions were embedded in plain text"), so:
+     - single-speaker: the English instruction is prepended to the text
+       (e.g. "Read like a dramatic movie narrator: ..."). Content stays
+       Burmese; only the instruction is English.
+     - dialogue: the instruction goes in generateContent's systemInstruction
+       field instead, so it can never be spoken as dialogue and can never
+       break the မ:/ကို: speaker parsing. Best-effort and untested — the
+       2.5 endpoint's handling of systemInstruction for TTS has not been
+       verified with a real key.
+     Edge: NO style on any mode. The server's /api/synthesize takes only
+     {text, voice, rate, pitch} (TTSRequest in main.py) and calls
+     edge_tts.Communicate without a style; my-MM voices do not support
+     SSML styles. So `edge` is "" for every style and nothing is sent.
+     Caveat (from the server repo, live-verified 2026-11-05): on the newer
+     3.8 model a "Say in ... tone:" prefix can be READ ALOUD as content.
+     The prepend approach is the documented 2.5-preview mechanism, but
+     style delivery should be checked by ear on the first real test. */
+  var VOICE_STYLES = [
+    { id: "natural", label: "သဘာဝ", gemini: "", dialogue: "" },
+    { id: "drama", label: "ရုပ်ရှင် ဇာတ်လမ်းပြော", gemini: "Read like a dramatic movie narrator:", dialogue: "Speak like a dramatic movie narrator throughout the whole dialogue. Both speakers keep this style." },
+    { id: "humorous", label: "ဟာသ", gemini: "Read in a humorous, playful tone:", dialogue: "Speak in a humorous, playful tone throughout the whole dialogue. Both speakers keep this style." },
+    { id: "calm", label: "တည်ငြိမ်", gemini: "Read in a calm, steady tone:", dialogue: "Speak in a calm, steady tone throughout the whole dialogue. Both speakers keep this style." },
+    { id: "shocked", label: "ထိတ်လန့်", gemini: "Read in a shocked, startled tone:", dialogue: "Speak in a shocked, startled tone throughout the whole dialogue. Both speakers keep this style." },
+    { id: "spooky", label: "ခြောက်ခြား", gemini: "Read in a spooky, eerie, hushed tone:", dialogue: "Speak in a spooky, eerie, hushed tone throughout the whole dialogue. Both speakers keep this style." },
+    { id: "news", label: "သတင်းကြေငြာ", gemini: "Read like a professional news anchor:", dialogue: "Speak like a professional news anchor throughout the whole dialogue. Both speakers keep this style." },
+    { id: "presenter", label: "တင်ဆက်သူ", gemini: "Read like an energetic TV show host:", dialogue: "Speak like an energetic TV show host throughout the whole dialogue. Both speakers keep this style." },
+    { id: "happy", label: "ပျော်ရွှင်", gemini: "Read in a happy, joyful tone:", dialogue: "Speak in a happy, joyful tone throughout the whole dialogue. Both speakers keep this style." },
+    { id: "sad", label: "ဝမ်းနည်း", gemini: "Read in a sad, sorrowful tone:", dialogue: "Speak in a sad, sorrowful tone throughout the whole dialogue. Both speakers keep this style." },
+    { id: "angry", label: "ဒေါသ", gemini: "Read in an angry tone:", dialogue: "Speak in an angry tone throughout the whole dialogue. Both speakers keep this style." },
+    { id: "excited", label: "စိတ်လှုပ်ရှား", gemini: "Read in an excited, high-energy tone:", dialogue: "Speak in an excited, high-energy tone throughout the whole dialogue. Both speakers keep this style." },
+    { id: "whisper", label: "တိတ်တိတ်လေး", gemini: "Whisper softly:", dialogue: "Whisper softly throughout the whole dialogue. Both speakers keep this style." },
+    { id: "gentle", label: "နူးညံ့", gemini: "Read in a gentle, soft tone:", dialogue: "Speak in a gentle, soft tone throughout the whole dialogue. Both speakers keep this style." },
+    { id: "serious", label: "လေးနက်", gemini: "Read in a serious, solemn tone:", dialogue: "Speak in a serious, solemn tone throughout the whole dialogue. Both speakers keep this style." },
+    { id: "fearful", label: "ကြောက်ရွံ့", gemini: "Read in a fearful, frightened tone:", dialogue: "Speak in a fearful, frightened tone throughout the whole dialogue. Both speakers keep this style." },
+    { id: "affectionate", label: "ချစ်ခင်", gemini: "Read in a warm, affectionate, loving tone:", dialogue: "Speak in a warm, affectionate, loving tone throughout the whole dialogue. Both speakers keep this style." },
+    { id: "empathetic", label: "သနားစာနာ", gemini: "Read in an empathetic, compassionate tone:", dialogue: "Speak in an empathetic, compassionate tone throughout the whole dialogue. Both speakers keep this style." },
+    { id: "poetic", label: "ကဗျာဆန်", gemini: "Read like a lyrical poet, slow and musical:", dialogue: "Speak like a lyrical poet, slow and musical, throughout the whole dialogue. Both speakers keep this style." },
+    { id: "casual", label: "စကားပြောပုံစံ", gemini: "Read like a casual, friendly conversation:", dialogue: "Speak like a casual, friendly conversation throughout the whole dialogue. Both speakers keep this style." }
+  ];
+  function currentStyle() {
+    var sel = $("voiceStyle");
+    var val = sel ? sel.value : "natural";
+    for (var i = 0; i < VOICE_STYLES.length; i++) {
+      if (VOICE_STYLES[i].id === val) return VOICE_STYLES[i];
+    }
+    return VOICE_STYLES[0];
+  }
+  function styleSuffix() {
+    var s = currentStyle();
+    return s.id === "natural" ? "" : " · ပုံစံ: " + s.label;
+  }
+  // Fill the style dropdown once (20 modes, default သဘာဝ).
+  (function buildStyleOptions() {
+    var sel = $("voiceStyle");
+    if (!sel) return;
+    VOICE_STYLES.forEach(function (s) {
+      var opt = document.createElement("option");
+      opt.value = s.id;
+      opt.textContent = s.label;
+      sel.appendChild(opt);
+    });
+    sel.value = "natural";
+  })();
+
   function currentEngine() {
     var el = document.querySelector('input[name="engine"]:checked');
     return el ? el.value : "edge";
@@ -486,6 +563,8 @@
     var isGemini = engine === "gemini";
     $("speed").disabled = isGemini;
     $("speedNote").hidden = !isGemini;
+    // Style applies to Gemini only — Edge has no style support (see VOICE_STYLES).
+    $("styleNote").hidden = isGemini;
   }
 
   /* ---------- speed -> Edge rate ---------- */
@@ -522,6 +601,10 @@
     }
     if (prefs.speed) $("speed").value = prefs.speed;
     if (prefs.dialogue) $("dialogue").checked = true;
+    if (prefs.style) {
+      var st = $("voiceStyle");
+      if (st) st.value = prefs.style;
+    }
   } catch (e) { /* private mode etc. — app still works, nothing is saved */ }
   function savePrefs() {
     try {
@@ -530,7 +613,8 @@
       localStorage.setItem(LS_PREFS, JSON.stringify({
         engine: currentEngine(),
         speed: $("speed").value,
-        dialogue: $("dialogue").checked
+        dialogue: $("dialogue").checked,
+        style: $("voiceStyle").value
       }));
     } catch (e) { /* ignore */ }
   }
@@ -694,8 +778,12 @@
     });
   }
   function synthGeminiSingle(text, voice, signal) {
+    // Style instruction prepended to the text (see VOICE_STYLES); the
+    // spoken content itself stays Burmese.
+    var style = currentStyle();
+    var styledText = style.gemini ? style.gemini + " " + text : text;
     return callGeminiTts({
-      contents: [{ parts: [{ text: text }] }],
+      contents: [{ parts: [{ text: styledText }] }],
       generationConfig: {
         responseModalities: ["AUDIO"],
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
@@ -705,7 +793,10 @@
   function synthGeminiDialogue(text, signal) {
     // One multi-speaker call: speaker names in the text ("မ:" / "ကို:")
     // must match the speaker names in multiSpeakerVoiceConfig.
-    return callGeminiTts({
+    // Style goes in systemInstruction (best-effort, untested) so it can
+    // never be spoken as dialogue and never breaks the speaker parsing.
+    var style = currentStyle();
+    var body = {
       contents: [{ parts: [{ text: text }] }],
       generationConfig: {
         responseModalities: ["AUDIO"],
@@ -720,7 +811,11 @@
           }
         }
       }
-    }, signal);
+    };
+    if (style.dialogue) {
+      body.systemInstruction = { parts: [{ text: style.dialogue }] };
+    }
+    return callGeminiTts(body, signal);
   }
 
   /* ---------- dialogue parsing ---------- */
@@ -1043,7 +1138,7 @@
           setBusy(false);
           var item = {
             title: "Gemini အသံ — " + selectedVoice().label,
-            meta: nowTime() + " · Gemini · " + selectedVoice().label,
+            meta: nowTime() + " · Gemini · " + selectedVoice().label + styleSuffix(),
             snippet: text.length > 60 ? text.slice(0, 60) + "…" : text,
             segments: [{ label: "", text: text, blob: blob, mime: "audio/wav" }],
             ext: "wav"
@@ -1061,7 +1156,7 @@
           setBusy(false);
           var item = {
             title: "Gemini ဒိုင်ယာလော့ဂ် — Kore + Fenrir",
-            meta: nowTime() + " · Gemini · Kore + Fenrir",
+            meta: nowTime() + " · Gemini · Kore + Fenrir" + styleSuffix(),
             snippet: text.length > 60 ? text.slice(0, 60) + "…" : text,
             segments: [{ label: "", text: text, blob: blob, mime: "audio/wav" }],
             ext: "wav"
@@ -1106,6 +1201,7 @@
     el.addEventListener("change", function () { renderVoices(); savePrefs(); });
   });
   $("speed").addEventListener("input", function () { updateSpeedLabel(); savePrefs(); });
+  $("voiceStyle").addEventListener("change", function () { savePrefs(); });
   $("dialogue").addEventListener("change", function () {
     $("dialogueHint").hidden = !$("dialogue").checked;
     savePrefs();
