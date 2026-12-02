@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N Drama TTS — မြန်မာအသံထုတ်စက်</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --surface: #131a26;
+    --surface-soft: #1a2334;
+    --text: #e8eef7;
+    --muted: #9aa8bd;
+    --accent: #f2b544;
+    --accent-text: #1a1405;
+    --border: #26314a;
+    --danger: #f0927f;
+    --ok: #57c785;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Noto Sans Myanmar", "Padauk", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { padding: 8px 0 20px; border-bottom: 1px solid var(--border); }
+  h1 { margin: 0; font-size: 1.9rem; line-height: 1.15; letter-spacing: -0.02em; }
+  h1 .gold { color: var(--accent); }
+  .tagline { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; }
+
+  /* ---- status ---- */
+  .status {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .status .dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--ok); margin-right: 6px; vertical-align: 1px;
+  }
+  .status .dot.off { background: #d96a5f; }
+  .status .dot.wait { background: var(--accent); }
+  .status div { margin-top: 2px; }
+  .status div:first-child { margin-top: 0; }
+  .status .ok { color: var(--text); }
+  .status .bad { color: var(--danger); }
+  .status button.link {
+    background: none; border: 0; padding: 0; margin: 0 0 0 8px;
+    color: var(--accent); font: inherit; font-size: 0.875rem; cursor: pointer;
+    text-decoration: underline;
+  }
+
+  section { padding-top: 24px; }
+  h2 { margin: 0 0 8px; font-size: 1rem; font-weight: 700; }
+  .hint { margin: 0 0 16px; color: var(--muted); font-size: 0.875rem; }
+  .note {
+    margin: 8px 0 0; color: var(--muted); font-size: 0.85rem;
+    padding: 8px 10px; border: 1px dashed var(--border); border-radius: 8px;
+  }
+  label { display: block; margin: 0 0 6px; font-size: 0.875rem; color: var(--muted); }
+  input[type="text"], input[type="password"], textarea, select {
+    width: 100%; padding: 10px 12px;
+    border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface); color: var(--text);
+    font: inherit; font-size: 0.95rem;
+  }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  textarea { min-height: 150px; resize: vertical; line-height: 1.7; }
+  .field { margin-top: 16px; }
+  .field:first-child { margin-top: 0; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 16px; }
+  .row .field { flex: 1 1 200px; margin-top: 0; }
+  .counter { text-align: right; color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+  .counter.over { color: var(--danger); }
+
+  /* segmented radios */
+  .segmented {
+    display: flex; border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; background: var(--surface);
+  }
+  .segmented label {
+    flex: 1; margin: 0; padding: 10px 8px; text-align: center;
+    font-size: 0.875rem; color: var(--muted); cursor: pointer;
+    transition: background-color 180ms, color 180ms;
+  }
+  .segmented input { position: absolute; opacity: 0; pointer-events: none; }
+  .segmented label:has(input:checked) { background: var(--accent); color: var(--accent-text); font-weight: 700; }
+  .segmented label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  /* speed slider */
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .speed-val { color: var(--text); font-weight: 700; }
+  .speed-val .rate { color: var(--muted); font-weight: 400; font-size: 0.85rem; }
+
+  /* toggle switch */
+  .switch-row { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+  .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; border-radius: 26px; cursor: pointer;
+    background: var(--surface-soft); border: 1px solid var(--border);
+    transition: background-color 180ms;
+  }
+  .slider:before {
+    content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px;
+    border-radius: 50%; background: var(--muted); transition: transform 180ms, background-color 180ms;
+  }
+  .switch input:checked + .slider { background: var(--accent); border-color: var(--accent); }
+  .switch input:checked + .slider:before { transform: translateX(20px); background: var(--accent-text); }
+  .switch-label { font-size: 0.95rem; font-weight: 700; }
+  .switch-hint { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
+  .switch-hint code { color: var(--text); }
+
+  .key-row { display: flex; gap: 8px; }
+  .key-row input { flex: 1; }
+  .key-row button {
+    flex: none; margin: 0; padding: 10px 14px; font-size: 0.875rem;
+    background: var(--surface-soft); color: var(--text); border: 1px solid var(--border);
+  }
+
+  button.primary {
+    margin-top: 24px; width: 100%; padding: 14px 28px;
+    border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-text);
+    font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer;
+    transition: background-color 180ms, transform 180ms;
+  }
+  button.primary:hover { background: #ffc95e; }
+  button.primary:active { transform: scale(0.98); }
+  button.primary:disabled { opacity: 0.55; cursor: wait; }
+  button.ghost {
+    margin-top: 12px; padding: 10px 18px; border-radius: 10px;
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); font: inherit; font-size: 0.9rem; cursor: pointer;
+  }
+  button.ghost:hover { border-color: var(--accent); }
+  button.ghost:disabled { opacity: 0.55; cursor: wait; }
+
+  .error { margin-top: 16px; color: var(--danger); font-size: 0.9rem; }
+  .error[hidden] { display: none; }
+  .progress { margin-top: 16px; color: var(--muted); font-size: 0.9rem; }
+  .progress[hidden] { display: none; }
+
+  .result { margin-top: 24px; padding: 20px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+  .result[hidden] { display: none; }
+  .result h3 { margin: 0 0 4px; font-size: 1rem; }
+  .result .meta { color: var(--muted); font-size: 0.85rem; margin: 0 0 12px; }
+  .result audio { width: 100%; }
+  .result .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .result .actions .ghost { margin-top: 0; }
+  .clip-list { margin: 12px 0 0; padding: 0; list-style: none; }
+  .clip-list li {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0; border-top: 1px solid var(--border); font-size: 0.9rem;
+  }
+  .clip-list li:first-child { border-top: 0; }
+  .clip-list .who { flex: none; font-weight: 700; color: var(--accent); min-width: 44px; }
+  .clip-list .txt { flex: 1; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .clip-list audio { width: 150px; height: 32px; flex: none; }
+  .clip-list a { color: var(--accent); font-size: 0.85rem; flex: none; }
+
+  .history { margin-top: 24px; }
+  .history h2 { display: inline; }
+  .history .clear {
+    float: right; background: none; border: 0; padding: 0; margin: 0;
+    color: var(--muted); font: inherit; font-size: 0.85rem; cursor: pointer; text-decoration: underline;
+  }
+  .history ul { margin: 12px 0 0; padding: 0; list-style: none; }
+  .history li {
+    padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface); margin-top: 8px;
+  }
+  .history .snippet { font-size: 0.9rem; }
+  .history .meta { color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+  .history .row-btns { margin-top: 8px; display: flex; gap: 8px; }
+  .history button.mini {
+    padding: 6px 12px; border-radius: 8px; font-size: 0.85rem;
+    background: var(--surface-soft); color: var(--text); border: 1px solid var(--border);
+    font: inherit; cursor: pointer; margin: 0;
+  }
+  .history button.mini:hover { border-color: var(--accent); }
+  .history .empty { color: var(--muted); font-size: 0.9rem; margin-top: 8px; }
+
+  footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; }
+  footer code { color: var(--text); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><span class="gold">N Drama</span> TTS</h1>
+    <p class="tagline">မင်းနဲ့ငါ သုံးဖို့ မြန်မာအသံထုတ်စက် — ကိုယ့် Render ဆာဗာနဲ့ တိုက်ရိုက်ချိတ်ထားတယ်။</p>
+    <div class="status" id="statusBox">
+      <div><span class="dot wait" id="statusDot"></span><span id="statusEdge">ဆာဗာကို စစ်နေပါတယ်…</span></div>
+      <div id="statusGemini">Gemini: စစ်နေပါတယ်…</div>
+      <div><button class="link" id="recheck" type="button">ပြန်စစ်မယ်</button></div>
+    </div>
+  </header>
+
+  <section>
+    <h2>ဆက်တင်</h2>
+    <div class="field">
+      <label for="apiBase">API လိပ်စာ (ဆာဗာ)</label>
+      <input type="text" id="apiBase" value="https://burmese-voice-tts-server.onrender.com" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="ownerKey">Owner Key — Gemini သုံးဖို့သာ လိုပါတယ်</label>
+      <div class="key-row">
+        <input type="password" id="ownerKey" placeholder="Owner Key ရိုက်ထည့်ပါ" autocomplete="off" spellcheck="false">
+        <button type="button" id="toggleKey">ပြမယ်</button>
+      </div>
+      <p class="note">🔒 Key က ဒီ browser ထဲမှာပဲ သိမ်းထားပါတယ် — ဘယ်ဆာဗာကိုမှ အပြင် မပို့ပါဘူး၊ repo ထဲလည်း လုံးဝ မရှိပါဘူး။ တခြား browser / ဖုန်းမှာ သုံးမယ်ဆို အဲဒီမှာ ထပ်ထည့်ရပါမယ်။</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>မြန်မာအသံထုတ်ပါ</h2>
+
+    <div class="field">
+      <label id="engineLabel">အင်ဂျင်</label>
+      <div class="segmented" role="radiogroup" aria-labelledby="engineLabel">
+        <label><input type="radio" name="engine" value="edge" checked><span>Edge (အခမဲ့ · မြန်)</span></label>
+        <label><input type="radio" name="engine" value="gemini"><span>Gemini (သဘာဝကျတဲ့ အသံ)</span></label>
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:16px">
+      <label id="voiceLabel">အသံ</label>
+      <div class="segmented" role="radiogroup" aria-labelledby="voiceLabel" id="voiceGroup"></div>
+    </div>
+
+    <div class="field" style="margin-top:16px">
+      <label for="speed">အသံနှုန်း — <span class="speed-val" id="speedVal">1.20x <span class="rate">(+20%)</span></span></label>
+      <input type="range" id="speed" min="0.80" max="1.50" step="0.05" value="1.20">
+      <p class="note" id="speedNote" hidden>Gemini မှာ အသံနှုန်း ချိန်လို့ မရပါ — ဆာဗာက speed ပေးတာ မထောက်ပံ့ပါဘူး။</p>
+    </div>
+
+    <div class="switch-row">
+      <label class="switch" for="dialogue"><input type="checkbox" id="dialogue"><span class="slider"></span></label>
+      <span class="switch-label" id="dialogueLabel">ဒိုင်ယာလော့ဂ် (နှစ်ယောက်ပြော)</span>
+    </div>
+    <p class="switch-hint" id="dialogueHint" hidden>
+      မိန်းကလေး အပြော — စာကြောင်းအစကို <code>မ:</code> (သို့) <code>F:</code> နဲ့ စ၊
+      ယောကျ်ားလေး အပြော — <code>ကို:</code> (သို့) <code>M:</code> နဲ့ စ။
+      ရှေ့ဆက် (prefix) မပါတဲ့ စာကြောင်းက အရင် အသံနဲ့ပဲ ဆက်ပြောပါတယ်။
+      Gemini ဒိုင်ယာလော့ဂ်မှာ နှစ်ယောက်စလုံး အနည်းဆုံး တစ်ကြောင်းစီ ပါရပါမယ်။
+    </p>
+
+    <div class="field" style="margin-top:16px">
+      <label for="text">စာသား</label>
+      <textarea id="text" placeholder="မင်္ဂလာပါ။ ဒီနေ့ ဘာလုပ်မလဲ။">မင်္ဂလာပါ။ ဒီနေ့ ဘာလုပ်မလဲ။</textarea>
+      <div class="counter" id="counter">0 / 5000</div>
+    </div>
+
+    <button class="primary" id="go" type="button">အသံထုတ်ပါ</button>
+    <button class="ghost" id="sample" type="button">နမူနာ ဒိုင်ယာလော့ဂ် ထည့်မယ်</button>
+    <p class="error" id="error" hidden></p>
+    <p class="progress" id="progress" hidden></p>
+
+    <div class="result" id="result" hidden>
+      <h3 id="resultTitle">အသံ</h3>
+      <p class="meta" id="resultMeta"></p>
+      <audio id="player" controls></audio>
+      <div class="actions">
+        <button class="ghost" id="playAll" type="button" hidden>အကုန်လုံး ဆက်တိုက်ဖွင့်ပါ</button>
+        <button class="ghost" id="downloadBtn" type="button">ဒေါင်းလုဒ်လုပ်ပါ</button>
+      </div>
+      <ul class="clip-list" id="clipList" hidden></ul>
+    </div>
+
+    <div class="history">
+      <h2>ဒီ session ရဲ့ မှတ်တမ်း</h2>
+      <button class="clear" id="clearHistory" type="button">ရှင်းလင်းပါ</button>
+      <p class="empty" id="historyEmpty">မရှိသေးပါ — အသံထုတ်ပြီးရင် ဒီမှာ ပေါ်လာပါမယ်။</p>
+      <ul id="historyList"></ul>
+    </div>
+  </section>
+
+  <footer>
+    <p>API: <code>POST /api/synthesize</code> (Edge) · <code>POST /api/gemini/tts</code> (Gemini) · <code>GET /api/health</code> · <code>GET /api/gemini/status</code></p>
+    <p>Edge အသံက MP3၊ Gemini အသံက WAV နဲ့ ပြန်လာပါတယ်။ Gemini မှာ အသံနှုန်း (speed) ချိန်လို့ မရပါ။</p>
+  </footer>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- helpers ---------- */
+  function $(id) { return document.getElementById(id); }
+  function apiBase() {
+    return ($("apiBase").value || "").trim().replace(/\/+$/, "");
+  }
+  function apiUrl(path) { return apiBase() + path; }
+  function ownerKey() { return ($("ownerKey").value || "").trim(); }
+  function nowTime() {
+    return new Date().toLocaleTimeString("my-MM", { hour: "2-digit", minute: "2-digit" });
+  }
+  function fileStamp() {
+    var d = new Date();
+    function p(n) { return String(n).padStart(2, "0"); }
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes());
+  }
+
+  /* ---------- voices ---------- */
+  var VOICES = {
+    edge: [
+      { value: "my-MM-NilarNeural", label: "နီလာ (မိန်းကလေး)", gender: "F" },
+      { value: "my-MM-ThihaNeural", label: "သီဟ (ယောကျ်ားလေး)", gender: "M" }
+    ],
+    gemini: [
+      { value: "Kore", label: "Kore (မိန်းကလေး)", gender: "F" },
+      { value: "Fenrir", label: "Fenrir (ယောကျ်ားလေး)", gender: "M" }
+    ]
+  };
+  var GEMINI_DIALOGUE = [
+    { speaker: "မ", voice: "Kore" },
+    { speaker: "ကို", voice: "Fenrir" }
+  ];
+
+  function currentEngine() {
+    var el = document.querySelector('input[name="engine"]:checked');
+    return el ? el.value : "edge";
+  }
+  function selectedVoice() {
+    var el = document.querySelector('input[name="voice"]:checked');
+    if (!el) return VOICES[currentEngine()][0];
+    var list = VOICES[currentEngine()];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].value === el.value) return list[i];
+    }
+    return list[0];
+  }
+  function renderVoices() {
+    var engine = currentEngine();
+    var group = $("voiceGroup");
+    group.innerHTML = "";
+    VOICES[engine].forEach(function (v, idx) {
+      var label = document.createElement("label");
+      var input = document.createElement("input");
+      input.type = "radio";
+      input.name = "voice";
+      input.value = v.value;
+      if (idx === 0) input.checked = true;
+      var span = document.createElement("span");
+      span.textContent = v.label;
+      label.appendChild(input);
+      label.appendChild(span);
+      group.appendChild(label);
+    });
+    // Speed applies to Edge only — the Gemini endpoint takes no speed parameter.
+    var isGemini = engine === "gemini";
+    $("speed").disabled = isGemini;
+    $("speedNote").hidden = !isGemini;
+  }
+
+  /* ---------- speed -> Edge rate ---------- */
+  // POST /api/synthesize takes rate as a string like "+20%" / "-20%" / "+0%".
+  function rateFromSpeed(speed) {
+    var pct = Math.round((speed - 1) * 100);
+    return (pct >= 0 ? "+" : "") + pct + "%";
+  }
+  function updateSpeedLabel() {
+    var s = parseFloat($("speed").value);
+    $("speedVal").innerHTML = s.toFixed(2) + "x <span class=\"rate\">(" + rateFromSpeed(s) + ")</span>";
+  }
+
+  /* ---------- persistence (browser only, never in a file) ---------- */
+  var LS_BASE = "ndrama-tts.apiBase";
+  var LS_KEY = "ndrama-tts.ownerKey";
+  var LS_PREFS = "ndrama-tts.prefs";
+  try {
+    var savedBase = localStorage.getItem(LS_BASE);
+    if (savedBase) $("apiBase").value = savedBase;
+    var savedKey = localStorage.getItem(LS_KEY);
+    if (savedKey) $("ownerKey").value = savedKey;
+    var prefs = JSON.parse(localStorage.getItem(LS_PREFS) || "{}");
+    if (prefs.engine) {
+      var eng = document.querySelector('input[name="engine"][value="' + prefs.engine + '"]');
+      if (eng) eng.checked = true;
+    }
+    if (prefs.speed) $("speed").value = prefs.speed;
+    if (prefs.dialogue) $("dialogue").checked = true;
+  } catch (e) { /* private mode etc. — app still works, nothing is saved */ }
+  function savePrefs() {
+    try {
+      localStorage.setItem(LS_BASE, $("apiBase").value.trim());
+      localStorage.setItem(LS_KEY, $("ownerKey").value);
+      localStorage.setItem(LS_PREFS, JSON.stringify({
+        engine: currentEngine(),
+        speed: $("speed").value,
+        dialogue: $("dialogue").checked
+      }));
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- status ---------- */
+  var statusTimer = null;
+  function setStatus(edgeHtml, geminiHtml, ok) {
+    $("statusEdge").innerHTML = edgeHtml;
+    $("statusGemini").innerHTML = geminiHtml;
+    $("statusDot").className = "dot" + (ok === true ? "" : ok === false ? " off" : " wait");
+  }
+  function checkStatus() {
+    setStatus("ဆာဗာကို စစ်နေပါတယ်…", "Gemini: စစ်နေပါတယ်…", null);
+    var ctl = new AbortController();
+    var to = setTimeout(function () { ctl.abort(); }, 15000);
+    fetch(apiUrl("/api/health"), { signal: ctl.signal })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (d) {
+        clearTimeout(to);
+        if (d && d.ok) {
+          setStatus("Edge: <span class=\"ok\">အဆင်သင့်</span>", "Gemini: စစ်နေပါတယ်…", true);
+        } else {
+          setStatus("Edge: <span class=\"bad\">ဆာဗာ အဖြေမမှန်ပါ</span>", "Gemini: မသိပါ", false);
+          return;
+        }
+        // Gemini status needs the owner key; without it we can only say so.
+        if (!ownerKey()) {
+          $("statusGemini").innerHTML = "Gemini: Owner Key မထည့်ရသေးပါ";
+          return;
+        }
+        var ctl2 = new AbortController();
+        var to2 = setTimeout(function () { ctl2.abort(); }, 15000);
+        fetch(apiUrl("/api/gemini/status"), {
+          headers: { "X-Owner-Key": ownerKey() },
+          signal: ctl2.signal
+        })
+          .then(function (r) {
+            clearTimeout(to2);
+            if (r.status === 401) throw { code: 401 };
+            if (r.status === 503) throw { code: 503 };
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.json();
+          })
+          .then(function (g) {
+            if (g && g.configured) {
+              $("statusGemini").innerHTML = "Gemini: <span class=\"ok\">အဆင်သင့်" +
+                (g.model ? " (" + g.model + ")" : "") + "</span>";
+            } else {
+              $("statusGemini").innerHTML = "Gemini: <span class=\"bad\">ဆာဗာမှာ မပြင်ဆင်ထားပါ</span>";
+            }
+          })
+          .catch(function (e) {
+            clearTimeout(to2);
+            if (e && e.code === 401) {
+              $("statusGemini").innerHTML = "Gemini: <span class=\"bad\">Owner Key မှားနေပါတယ်</span>";
+            } else if (e && e.code === 503) {
+              $("statusGemini").innerHTML = "Gemini: <span class=\"bad\">ဆာဗာမှာ ပိတ်ထားပါတယ်</span>";
+            } else {
+              $("statusGemini").innerHTML = "Gemini: <span class=\"bad\">စစ်မရပါ</span>";
+            }
+          });
+      })
+      .catch(function () {
+        clearTimeout(to);
+        setStatus("Edge: <span class=\"bad\">ဆာဗာကို ချိတ်မရ</span> — API လိပ်စာ မှန်လား၊ အင်တာနက် ရှိလား စစ်ပါ။",
+          "Gemini: မသိပါ", false);
+      });
+  }
+
+  /* ---------- errors ---------- */
+  function showError(msg) {
+    var box = $("error");
+    box.textContent = msg;
+    box.hidden = false;
+  }
+  function hideError() { $("error").hidden = true; }
+  function showProgress(msg) {
+    var p = $("progress");
+    p.textContent = msg;
+    p.hidden = false;
+  }
+  function hideProgress() { $("progress").hidden = true; }
+
+  function friendlyError(status, detail) {
+    var d = detail || "";
+    if (status === 401) return "Owner Key မှားနေပါတယ် (သို့) မထည့်ရသေးပါ။ Key ကို ပြန်စစ်ပါ။";
+    if (status === 403) return "Gemini က ငြင်းလိုက်ပါတယ် (403) — API key ရဲ့ billing / ငွေပေးချေမှု မဖွင့်ထားလို့ ဖြစ်နိုင်ပါတယ်။ ဆာဗာရဲ့ Gemini key ကို စစ်ပါ။" + (d ? " ဆာဗာအဖြေ: " + d : "");
+    if (status === 429) return "Gemini quota ပြည့်သွားပါပြီ (429)။ ခဏစောင့်ပြီးမှ ပြန်စမ်းပါ — တစ်ကြောင်းချင်း ခွာထုတ်ရင် ပိုအဆင်ပြေပါတယ်။";
+    if (status === 503) return "ဆာဗာမှာ ဒီ feature မပြင်ဆင်ထားသေးပါ (503)။ Owner Key / Gemini key ကို ဆာဗာမှာ စစ်ပါ။";
+    if (status === 400) return d || "တောင်းဆိုမှု မှားနေပါတယ် (400) — စာသား ၅၀၀၀ လုံး ကျော်နေလား၊ ဒိုင်ယာလော့ဂ်မှာ နှစ်ယောက်စလုံး ပါရဲ့လား စစ်ပါ။";
+    if (status === 500 || status === 502) return "ဆာဗာမှာ အမှားဖြစ်နေပါတယ် (" + status + ")။ ခဏနေမှ ပြန်စမ်းပါ။" + (d ? " " + d : "");
+    if (status) return "အမှား (" + status + ")" + (d ? ": " + d : "");
+    return d || "ဆာဗာကို ဆက်သွယ်၍ မရပါ။ API လိပ်စာ မှန်လား၊ အင်တာနက် ရှိလား စစ်ပါ။";
+  }
+  function parseErrorResponse(resp) {
+    return resp.text().then(function (t) {
+      var detail = "";
+      try {
+        var j = JSON.parse(t);
+        if (j && typeof j.detail === "string") detail = j.detail;
+      } catch (e) { detail = t.slice(0, 200); }
+      return { status: resp.status, detail: detail };
+    });
+  }
+
+  /* ---------- API calls (exact parameters from main.py) ---------- */
+  function synthEdge(text, voice, rate, signal) {
+    // POST /api/synthesize {text, voice, rate, pitch} -> audio/mpeg (MP3). No auth.
+    return fetch(apiUrl("/api/synthesize"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text, voice: voice, rate: rate, pitch: "+0Hz" }),
+      signal: signal
+    }).then(function (resp) {
+      if (!resp.ok) return parseErrorResponse(resp).then(function (e) { throw e; });
+      return resp.blob();
+    });
+  }
+  function synthGemini(body, signal) {
+    // POST /api/gemini/tts {text, voice?, speakers?, style?} -> audio/wav. X-Owner-Key required.
+    // No speed/rate parameter exists on this endpoint.
+    return fetch(apiUrl("/api/gemini/tts"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Owner-Key": ownerKey() },
+      body: JSON.stringify(body),
+      signal: signal
+    }).then(function (resp) {
+      if (!resp.ok) return parseErrorResponse(resp).then(function (e) { throw e; });
+      return resp.blob();
+    });
+  }
+
+  /* ---------- dialogue parsing ---------- */
+  // "မ:" / "F:" -> female, "ကို:" / "M:" -> male. The colon is required,
+  // so a plain word like "မင်္ဂလာပါ" never gets mis-split.
+  var FEMALE_RE = /^\s*(မ|F)\s*:\s*(.*)$/;
+  var MALE_RE = /^\s*(ကို|M)\s*:\s*(.*)$/;
+  function parseDialogue(text) {
+    var segments = [];
+    var current = null;
+    text.split("\n").forEach(function (raw) {
+      var line = raw.trim();
+      if (!line) return;
+      var m = line.match(FEMALE_RE);
+      var speaker = null;
+      var spoken = line;
+      if (m) { speaker = "F"; spoken = m[2]; }
+      else {
+        m = line.match(MALE_RE);
+        if (m) { speaker = "M"; spoken = m[2]; }
+      }
+      if (speaker) {
+        current = { speaker: speaker, text: spoken };
+        segments.push(current);
+      } else if (current) {
+        current.text += " " + line; // continuation of the previous speaker
+      } else {
+        // Leading unprefixed line: use the currently selected voice's gender.
+        current = { speaker: selectedVoice().gender, text: line };
+        segments.push(current);
+      }
+    });
+    return segments.filter(function (s) { return s.text.trim(); });
+  }
+  function normalizeForGemini(text) {
+    // The server's Gemini dialogue splitter looks for the speaker names
+    // "မ" and "ကို" followed by ":" — so F:/M: prefixes must become မ:/ကို:.
+    return text.split("\n").map(function (raw) {
+      var line = raw;
+      var m = line.match(/^\s*F\s*:\s*(.*)$/);
+      if (m) return "မ: " + m[1];
+      m = line.match(/^\s*M\s*:\s*(.*)$/);
+      if (m) return "ကို: " + m[1];
+      return line;
+    }).join("\n");
+  }
+  function geminiDialogueHasBoth(text) {
+    var norm = normalizeForGemini(text);
+    var hasF = /(^|\n)\s*မ\s*:/.test(norm);
+    var hasM = /(^|\n)\s*ကို\s*:/.test(norm);
+    return hasF && hasM;
+  }
+
+  /* ---------- result + history ---------- */
+  var history = [];
+  var historySeq = 0;
+  var currentItem = null; // {segments:[{label, blob, mime}], ext, title, meta}
+  var playerQueue = [];
+  var playerQueueIdx = 0;
+
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  }
+  function combinedBlob(item) {
+    // MP3 is a frame stream, so concatenating the per-line MP3 blobs
+    // plays as one file in most players. WAV dialogue from Gemini
+    // already arrives as a single blob, so this is Edge-only.
+    var parts = item.segments.map(function (s) { return s.blob; });
+    return new Blob(parts, { type: item.segments[0].mime || "audio/mpeg" });
+  }
+  function playSegments(segments) {
+    playerQueue = segments;
+    playerQueueIdx = 0;
+    playQueueNext();
+  }
+  function playQueueNext() {
+    var player = $("player");
+    if (playerQueueIdx >= playerQueue.length) return;
+    var seg = playerQueue[playerQueueIdx];
+    player.src = URL.createObjectURL(seg.blob);
+    player.play().catch(function () { /* user gesture needed */ });
+    player.onended = function () {
+      playerQueueIdx++;
+      playQueueNext();
+    };
+  }
+
+  function showResult(item) {
+    currentItem = item;
+    $("resultTitle").textContent = item.title;
+    $("resultMeta").textContent = item.meta;
+    var player = $("player");
+    player.onended = null;
+    player.src = URL.createObjectURL(item.segments[0].blob);
+    $("playAll").hidden = item.segments.length < 2;
+    var clipList = $("clipList");
+    if (item.segments.length > 1) {
+      clipList.innerHTML = "";
+      item.segments.forEach(function (seg, i) {
+        var li = document.createElement("li");
+        var who = document.createElement("span");
+        who.className = "who";
+        who.textContent = seg.label;
+        var txt = document.createElement("span");
+        txt.className = "txt";
+        txt.textContent = seg.text;
+        var audio = document.createElement("audio");
+        audio.controls = true;
+        audio.src = URL.createObjectURL(seg.blob);
+        var dl = document.createElement("a");
+        dl.href = audio.src;
+        dl.download = "n-drama-tts-line-" + (i + 1) + "." + item.ext;
+        dl.textContent = "ဒေါင်း";
+        li.appendChild(who);
+        li.appendChild(txt);
+        li.appendChild(audio);
+        li.appendChild(dl);
+        clipList.appendChild(li);
+      });
+      clipList.hidden = false;
+    } else {
+      clipList.hidden = true;
+      clipList.innerHTML = "";
+    }
+    $("result").hidden = false;
+    player.play().catch(function () { /* autoplay may be blocked */ });
+  }
+
+  function addHistory(item) {
+    historySeq++;
+    var entry = {
+      id: historySeq,
+      time: nowTime(),
+      title: item.title,
+      meta: item.meta,
+      snippet: item.snippet,
+      segments: item.segments,
+      ext: item.ext
+    };
+    history.unshift(entry);
+    if (history.length > 20) {
+      var dropped = history.pop();
+      dropped.segments.forEach(function (s) { /* blob URLs are revoked on clear */ });
+    }
+    renderHistory();
+  }
+  function renderHistory() {
+    var list = $("historyList");
+    list.innerHTML = "";
+    $("historyEmpty").hidden = history.length > 0;
+    history.forEach(function (entry) {
+      var li = document.createElement("li");
+      var snip = document.createElement("div");
+      snip.className = "snippet";
+      snip.textContent = entry.snippet;
+      var meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = entry.time + " · " + entry.meta;
+      var btns = document.createElement("div");
+      btns.className = "row-btns";
+      var playBtn = document.createElement("button");
+      playBtn.type = "button";
+      playBtn.className = "mini";
+      playBtn.textContent = "▶ ဖွင့်ပါ";
+      playBtn.addEventListener("click", function () {
+        currentItem = { segments: entry.segments, ext: entry.ext, title: entry.title, meta: entry.meta };
+        $("resultTitle").textContent = entry.title;
+        $("resultMeta").textContent = entry.meta;
+        var player = $("player");
+        player.onended = null;
+        player.src = URL.createObjectURL(entry.segments[0].blob);
+        $("playAll").hidden = entry.segments.length < 2;
+        $("result").hidden = false;
+        player.play().catch(function () {});
+        if (entry.segments.length > 1) playSegments(entry.segments);
+        $("result").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+      var dlBtn = document.createElement("button");
+      dlBtn.type = "button";
+      dlBtn.className = "mini";
+      dlBtn.textContent = "⬇ ဒေါင်း";
+      dlBtn.addEventListener("click", function () {
+        var blob = entry.segments.length > 1
+          ? combinedBlob({ segments: entry.segments })
+          : entry.segments[0].blob;
+        downloadBlob(blob, "n-drama-tts-" + fileStamp() + "." + entry.ext);
+      });
+      btns.appendChild(playBtn);
+      btns.appendChild(dlBtn);
+      li.appendChild(snip);
+      li.appendChild(meta);
+      li.appendChild(btns);
+      list.appendChild(li);
+    });
+  }
+  $("clearHistory").addEventListener("click", function () {
+    history = [];
+    renderHistory();
+  });
+
+  /* ---------- generate ---------- */
+  function setBusy(busy) {
+    $("go").disabled = busy;
+    $("go").textContent = busy ? "ထုတ်နေပါတယ်…" : "အသံထုတ်ပါ";
+  }
+
+  $("go").addEventListener("click", function () {
+    hideError();
+    hideProgress();
+    $("result").hidden = true;
+    var text = $("text").value.trim();
+    if (!text) { showError("စာသားရိုက်ထည့်ပါ။"); return; }
+    if (text.length > 5000) { showError("စာသား စာလုံး ၅၀၀၀ ကျော်နေပါတယ်။ ခွဲပြီး ထုတ်ပါ။"); return; }
+    var engine = currentEngine();
+    var dialogue = $("dialogue").checked;
+    var speed = parseFloat($("speed").value);
+
+    if (engine === "gemini" && !ownerKey()) {
+      showError("Gemini သုံးဖို့ Owner Key လိုပါတယ်။ အပေါ်က Owner Key နေရာမှာ ထည့်ပါ။");
+      return;
+    }
+    if (engine === "gemini" && dialogue && !geminiDialogueHasBoth(text)) {
+      showError("Gemini ဒိုင်ယာလော့ဂ်မှာ မိန်းကလေး (မ:) နဲ့ ယောကျ်ားလေး (ကို:) နှစ်ယောက်စလုံး အနည်းဆုံး တစ်ကြောင်းစီ ပါရပါမယ်။");
+      return;
+    }
+
+    setBusy(true);
+    var abortCtl = new AbortController();
+    var abortTimer = setTimeout(function () { abortCtl.abort(); }, 300000);
+
+    function fail(err) {
+      clearTimeout(abortTimer);
+      hideProgress();
+      setBusy(false);
+      if (err && err.name === "AbortError") {
+        showError("အချိန်ကြာလွန်းလို့ ရပ်လိုက်ပါတယ်။ ပြန်စမ်းကြည့်ပါ။");
+      } else if (err && typeof err.status === "number") {
+        showError(friendlyError(err.status, err.detail));
+      } else {
+        showError(friendlyError(0, err && err.message ? err.message : ""));
+      }
+    }
+
+    if (engine === "edge") {
+      var rate = rateFromSpeed(speed);
+      if (!dialogue) {
+        var voice = selectedVoice().value;
+        showProgress("Edge အသံ ထုတ်နေပါတယ်… (" + selectedVoice().label + ", " + rate + ")");
+        synthEdge(text, voice, rate, abortCtl.signal).then(function (blob) {
+          clearTimeout(abortTimer);
+          hideProgress();
+          setBusy(false);
+          var item = {
+            title: "Edge အသံ — " + selectedVoice().label,
+            meta: nowTime() + " · Edge · " + selectedVoice().label + " · " + rate,
+            snippet: text.length > 60 ? text.slice(0, 60) + "…" : text,
+            segments: [{ label: "", text: text, blob: blob, mime: "audio/mpeg" }],
+            ext: "mp3"
+          };
+          showResult(item);
+          addHistory(item);
+        }).catch(fail);
+      } else {
+        var segments = parseDialogue(text);
+        if (!segments.length) { setBusy(false); showError("ဒိုင်ယာလော့ဂ် စာသား မတွေ့ပါ။"); return; }
+        var voices = { F: "my-MM-NilarNeural", M: "my-MM-ThihaNeural" };
+        var labels = { F: "မ", M: "ကို" };
+        var made = [];
+        var idx = 0;
+        showProgress("Edge ဒိုင်ယာလော့ဂ် ထုတ်နေပါတယ်… (0/" + segments.length + " လိုင်း)");
+        (function nextLine() {
+          if (idx >= segments.length) {
+            clearTimeout(abortTimer);
+            hideProgress();
+            setBusy(false);
+            var item = {
+              title: "Edge ဒိုင်ယာလော့ဂ် — " + segments.length + " လိုင်း",
+              meta: nowTime() + " · Edge · နီလာ + သီဟ · " + rate,
+              snippet: text.length > 60 ? text.slice(0, 60) + "…" : text,
+              segments: made,
+              ext: "mp3"
+            };
+            showResult(item);
+            addHistory(item);
+            return;
+          }
+          var seg = segments[idx];
+          showProgress("Edge ဒိုင်ယာလော့ဂ် ထုတ်နေပါတယ်… (" + (idx + 1) + "/" + segments.length + " လိုင်း)");
+          synthEdge(seg.text, voices[seg.speaker], rate, abortCtl.signal).then(function (blob) {
+            made.push({ label: labels[seg.speaker], text: seg.text, blob: blob, mime: "audio/mpeg" });
+            idx++;
+            nextLine();
+          }).catch(function (err) {
+            clearTimeout(abortTimer);
+            hideProgress();
+            setBusy(false);
+            var msg = (err && typeof err.status === "number")
+              ? friendlyError(err.status, err.detail)
+              : friendlyError(0, "");
+            showError("လိုင်း " + (idx + 1) + ": " + msg);
+          });
+        })();
+      }
+    } else {
+      // Gemini — no speed parameter on this endpoint.
+      if (!dialogue) {
+        var voice = selectedVoice().value;
+        showProgress("Gemini အသံ ထုတ်နေပါတယ်… (" + selectedVoice().label + ")");
+        synthGemini({ text: text, voice: voice }, abortCtl.signal).then(function (blob) {
+          clearTimeout(abortTimer);
+          hideProgress();
+          setBusy(false);
+          var item = {
+            title: "Gemini အသံ — " + selectedVoice().label,
+            meta: nowTime() + " · Gemini · " + selectedVoice().label,
+            snippet: text.length > 60 ? text.slice(0, 60) + "…" : text,
+            segments: [{ label: "", text: text, blob: blob, mime: "audio/wav" }],
+            ext: "wav"
+          };
+          showResult(item);
+          addHistory(item);
+        }).catch(fail);
+      } else {
+        // Native multi-speaker: the server splits on "မ:" / "ကို:" and returns one WAV.
+        showProgress("Gemini ဒိုင်ယာလော့ဂ် ထုတ်နေပါတယ်… (Kore + Fenrir)");
+        synthGemini({ text: normalizeForGemini(text), speakers: GEMINI_DIALOGUE }, abortCtl.signal).then(function (blob) {
+          clearTimeout(abortTimer);
+          hideProgress();
+          setBusy(false);
+          var item = {
+            title: "Gemini ဒိုင်ယာလော့ဂ် — Kore + Fenrir",
+            meta: nowTime() + " · Gemini · Kore + Fenrir",
+            snippet: text.length > 60 ? text.slice(0, 60) + "…" : text,
+            segments: [{ label: "", text: text, blob: blob, mime: "audio/wav" }],
+            ext: "wav"
+          };
+          showResult(item);
+          addHistory(item);
+        }).catch(fail);
+      }
+    }
+  });
+
+  $("playAll").addEventListener("click", function () {
+    if (currentItem && currentItem.segments.length > 1) playSegments(currentItem.segments);
+  });
+  $("downloadBtn").addEventListener("click", function () {
+    if (!currentItem) return;
+    var blob = currentItem.segments.length > 1
+      ? combinedBlob(currentItem)
+      : currentItem.segments[0].blob;
+    downloadBlob(blob, "n-drama-tts-" + fileStamp() + "." + currentItem.ext);
+  });
+
+  /* ---------- misc UI wiring ---------- */
+  $("sample").addEventListener("click", function () {
+    $("text").value = "မ: မင်္ဂလာပါ။ ဒီနေ့ ဘာလုပ်မလဲ။\nကို: ဘာမှမလုပ်ဘူး။ အိမ်မှာပဲ နေပြီး ဒရာမာ ကြည့်မယ်။\nမ: အဲဒါဆို ငါနဲ့အတူ ကြည့်မလား။\nကို: ကြည့်မယ်။ ညနေ ထမင်းလည်း ငါချက်မယ်။";
+    $("dialogue").checked = true;
+    $("dialogueHint").hidden = false;
+    updateCounter();
+    savePrefs();
+    $("text").focus();
+  });
+  $("toggleKey").addEventListener("click", function () {
+    var input = $("ownerKey");
+    var show = input.type === "password";
+    input.type = show ? "text" : "password";
+    $("toggleKey").textContent = show ? "ဖျောက်မယ်" : "ပြမယ်";
+  });
+  $("recheck").addEventListener("click", checkStatus);
+  $("apiBase").addEventListener("change", function () { savePrefs(); checkStatus(); });
+  $("ownerKey").addEventListener("change", function () { savePrefs(); checkStatus(); });
+  document.querySelectorAll('input[name="engine"]').forEach(function (el) {
+    el.addEventListener("change", function () { renderVoices(); savePrefs(); });
+  });
+  $("speed").addEventListener("input", function () { updateSpeedLabel(); savePrefs(); });
+  $("dialogue").addEventListener("change", function () {
+    $("dialogueHint").hidden = !$("dialogue").checked;
+    savePrefs();
+  });
+  function updateCounter() {
+    var n = $("text").value.length;
+    $("counter").textContent = n + " / 5000";
+    $("counter").classList.toggle("over", n > 5000);
+  }
+  $("text").addEventListener("input", updateCounter);
+
+  /* ---------- init ---------- */
+  renderVoices();
+  updateSpeedLabel();
+  updateCounter();
+  $("dialogueHint").hidden = !$("dialogue").checked;
+  checkStatus();
+})();
+</script>
+</body>
+</html>
