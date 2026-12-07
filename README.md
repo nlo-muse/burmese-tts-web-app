@@ -208,3 +208,35 @@ Error statuses: Google's REST API answers `400` (API key not valid),
 `403` (billing / free tier not available) and `429` (quota) with
 `{error: {code, message, status}}`; the Render server answers its own
 errors as `{detail: ...}`. The app reads both shapes.
+
+## Spoken-text normalization (added 2026-12-07)
+
+Before any text reaches a TTS engine (Edge single/dialogue, Gemini
+single/dialogue), the app now normalizes the **spoken** copy of the text.
+The textarea and history snippets always keep the user's original text;
+only what the voices actually read is changed. A collapsible
+**အသံထွက်မည့် စာသား** preview under the textarea shows the exact normalized
+text live, so it can be checked before generating. Both options are saved
+in the browser prefs.
+
+- **ဂဏန်းများကို စကားပြောအတိုင်း ဖတ်ပါ** (on by default) — Arabic and Burmese
+  digits become spoken Burmese words instead of being read digit-by-digit
+  or skipped: `၂၀၀၀`/`2000` → နှစ်ထောင်, `၂၈` → နှစ်ဆယ့်ရှစ်, `101` → တစ်ရာ့တစ်,
+  `115` → တစ်ရာ့တစ်ဆယ့်ငါး, `1.5` → တစ်ဒဿမငါး, `50%` → ငါးဆယ် ရာခိုင်နှုန်း.
+  Magnitudes ဆယ်/ရာ/ထောင်/သောင်း/သိန်း/သန်း/ကုဋေ with the `့` linker when a
+  lower part follows (e.g. `2500` → နှစ်ထောင့်ငါးရာ).
+- **စာရေးဟန်ကို စကားပြောဟန် ပြောင်းပါ** (off by default) — safe formal→spoken
+  replacements: ဖြစ်ပါသည်→ဖြစ်ပါတယ်, ပါသည်→ပါတယ်, ဖြစ်သည်→ဖြစ်တယ်, နေသည်→နေတယ်,
+  ၏→ရဲ့, ၍→ပြီး, နှင့်→နဲ့, တွင်→မှာ, သို့မဟုတ်→ဒါမှမဟုတ်, and များ→တွေ only as a
+  standalone plural marker (guarded so words like များစွာ are untouched).
+- **Segment pause gaps** — when dialogue segments play back-to-back, the
+  player now waits between segments based on the finished segment's ending
+  punctuation: `။` → 260 ms, `၊` → 160 ms, otherwise 120 ms, so lines
+  breathe naturally instead of running together.
+
+Ideas adapted from two open-source Burmese skill repos found via Gemini:
+[IsaacTalb/burmese-content-skills](https://github.com/IsaacTalb/burmese-content-skills)
+(MIT — natural spoken-style Burmese writing rules) and
+[sanlinhtik3/thalika-voice-clone](https://github.com/sanlinhtik3/thalika-voice-clone)
+(Apache-2.0 — Burmese pronunciation normalization and the punctuation
+pause rules above).

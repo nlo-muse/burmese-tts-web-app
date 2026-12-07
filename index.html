@@ -80,6 +80,9 @@
   .row .field { flex: 1 1 200px; margin-top: 0; }
   .counter { text-align: right; color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
   .counter.over { color: var(--danger); }
+  .preview-box { margin-top: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft); padding: 10px 12px; }
+  .preview-box summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+  .preview-text { margin-top: 8px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
 
   /* segmented radios */
   .segmented {
@@ -296,11 +299,28 @@
       Gemini ဒိုင်ယာလော့ဂ်မှာ နှစ်ယောက်စလုံး အနည်းဆုံး တစ်ကြောင်းစီ ပါရပါမယ်။
     </p>
 
+    <div class="switch-row">
+      <label class="switch" for="readNumbers"><input type="checkbox" id="readNumbers" checked><span class="slider"></span></label>
+      <span class="switch-label">ဂဏန်းများကို စကားပြောအတိုင်း ဖတ်ပါ</span>
+    </div>
+    <p class="switch-hint">ဥပမာ — ၂၀၀၀ / 2000 ကို «နှစ်ထောင်»၊ ၂၈ ကို «နှစ်ဆယ့်ရှစ်»၊ 1.5 ကို «တစ်ဒဿမငါး»၊ % ကို «ရာခိုင်နှုန်း» လို့ ပြောင်းပြီး ဖတ်ပါမယ်။ ရိုက်ထားတဲ့ မူရင်းစာသားကို မပြောင်းပါ — အသံထွက်မယ့် စာသားကိုပဲ ပြောင်းတာပါ။</p>
+
+    <div class="switch-row">
+      <label class="switch" for="spokenStyle"><input type="checkbox" id="spokenStyle"><span class="slider"></span></label>
+      <span class="switch-label">စာရေးဟန်ကို စကားပြောဟန် ပြောင်းပါ</span>
+    </div>
+    <p class="switch-hint">ဥပမာ — «ဖြစ်သည်» → «ဖြစ်တယ်»၊ «၏» → «ရဲ့»၊ «၍» → «ပြီး»၊ «နှင့်» → «နဲ့»၊ «တွင်» → «မှာ» စတဲ့ စာရေးဟန် စကားလုံးတွေကို စကားပြောဟန် ပြောင်းပြီး ဖတ်ပါမယ်။</p>
+
     <div class="field" style="margin-top:16px">
       <label for="text">စာသား</label>
       <textarea id="text" placeholder="မင်္ဂလာပါ။ ဒီနေ့ ဘာလုပ်မလဲ။">မင်္ဂလာပါ။ ဒီနေ့ ဘာလုပ်မလဲ။</textarea>
       <div class="counter" id="counter">0 / 5000</div>
     </div>
+
+    <details class="preview-box" id="spokenPreviewBox">
+      <summary>အသံထွက်မည့် စာသား</summary>
+      <div class="preview-text" id="spokenPreview"></div>
+    </details>
 
     <button class="primary" id="go" type="button">အသံထုတ်ပါ</button>
     <button class="ghost" id="sample" type="button">နမူနာ ဒိုင်ယာလော့ဂ် ထည့်မယ်</button>
@@ -601,6 +621,8 @@
     }
     if (prefs.speed) $("speed").value = prefs.speed;
     if (prefs.dialogue) $("dialogue").checked = true;
+    if (prefs.readNumbers === false) $("readNumbers").checked = false;
+    if (prefs.spokenStyle) $("spokenStyle").checked = true;
     if (prefs.style) {
       var st = $("voiceStyle");
       if (st) st.value = prefs.style;
@@ -614,6 +636,8 @@
         engine: currentEngine(),
         speed: $("speed").value,
         dialogue: $("dialogue").checked,
+        readNumbers: $("readNumbers").checked,
+        spokenStyle: $("spokenStyle").checked,
         style: $("voiceStyle").value
       }));
     } catch (e) { /* ignore */ }
@@ -823,6 +847,123 @@
   // so a plain word like "မင်္ဂလာပါ" never gets mis-split.
   var FEMALE_RE = /^\s*(မ|F)\s*:\s*(.*)$/;
   var MALE_RE = /^\s*(ကို|M)\s*:\s*(.*)$/;
+  /* ---------- Burmese spoken-text normalization ----------
+     Applied ONLY to the text sent to the TTS engines — the textarea and
+     history snippets keep the user's original text untouched.
+     - Number reading: digits (Arabic + Burmese) become spoken Burmese
+       words, e.g. ၂၀၀၀ -> နှစ်ထောင်, ၂၈ -> နှစ်ဆယ့်ရှစ်, 1.5 -> တစ်ဒဿမငါး.
+     - Written -> spoken style: safe formal-to-spoken replacements in the
+       spirit of IsaacTalb/burmese-content-skills (MIT).
+     - Pause rules between played segments follow sanlinhtik3/
+       thalika-voice-clone (Apache-2.0): ။ = 260ms, ၊ = 160ms, else 120ms. */
+  var BURMESE_DIGIT_CHARS = "၀၁၂၃၄၅၆၇၈၉";
+  var DIGIT_WORDS = ["သုည", "တစ်", "နှစ်", "သုံး", "လေး", "ငါး", "ခြောက်", "ခုနစ်", "ရှစ်", "ကိုး"];
+  var NUMBER_MAGNITUDES = [
+    [10000000, "ကုဋေ"], [1000000, "သန်း"], [100000, "သိန်း"], [10000, "သောင်း"],
+    [1000, "ထောင်"], [100, "ရာ"], [10, "ဆယ်"]
+  ];
+  function intToBurmeseWords(n) {
+    n = Math.floor(Math.abs(n));
+    if (n === 0) return DIGIT_WORDS[0];
+    var parts = [];
+    var remaining = n;
+    NUMBER_MAGNITUDES.forEach(function (mg) {
+      var mag = mg[0];
+      if (remaining >= mag) {
+        var d = Math.floor(remaining / mag);
+        var word = (d > 9 ? intToBurmeseWords(d) : DIGIT_WORDS[d]) + mg[1];
+        remaining = remaining % mag;
+        parts.push({ word: word, rest: remaining });
+      }
+    });
+    if (remaining > 0) parts.push({ word: DIGIT_WORDS[remaining], rest: 0 });
+    return parts.map(function (p, i) {
+      var isLast = i === parts.length - 1;
+      if (isLast || p.rest <= 0) return p.word;
+      // "့" linker (U+1037) after a magnitude when a lower nonzero part
+      // follows: နှစ် + ထောင် + ငါး + ရာ -> နှစ်ထောင့်ငါးရာ. In Unicode order
+      // the dot sits BEFORE a final asat (U+103A): ဆယ် -> ဆယ့်, ထောင် ->
+      // ထောင့်; after a final း (U+1038) no linker is added.
+      if (/\u103a$/.test(p.word)) return p.word.slice(0, -1) + "\u1037\u103a";
+      if (/\u1038$/.test(p.word)) return p.word;
+      return p.word + "\u1037";
+    }).join("");
+  }
+  function numberTokenToBurmese(token) {
+    var t = String(token).replace(/,/g, "");
+    var neg = false;
+    if (t.charAt(0) === "-") { neg = true; t = t.slice(1); }
+    var out;
+    var dot = t.indexOf(".");
+    if (dot >= 0) {
+      var intPart = t.slice(0, dot) || "0";
+      var fracPart = t.slice(dot + 1);
+      out = intToBurmeseWords(parseInt(intPart, 10));
+      if (fracPart) {
+        out += "ဒဿမ" + fracPart.split("").map(function (ch) {
+          return DIGIT_WORDS[parseInt(ch, 10)];
+        }).join("");
+      }
+    } else {
+      out = intToBurmeseWords(parseInt(t, 10));
+    }
+    return (neg ? "အနုတ် " : "") + out;
+  }
+  function convertNumbersToBurmese(text) {
+    // Burmese digits -> Arabic digits first, so one code path handles both.
+    var t = text.replace(/[၀-၉]/g, function (ch) {
+      return String(BURMESE_DIGIT_CHARS.indexOf(ch));
+    });
+    // "50%" / "၅၀ %" -> "ငါးဆယ် ရာခိုင်နှုန်း"
+    t = t.replace(/(\d[\d,]*(?:\.\d+)?)\s*%/g, function (m, num) {
+      return numberTokenToBurmese(num) + " ရာခိုင်နှုန်း";
+    });
+    t = t.replace(/\d[\d,]*(?:\.\d+)?/g, function (m) {
+      return numberTokenToBurmese(m);
+    });
+    return t;
+  }
+  var SPOKEN_STYLE_RULES = [
+    [/ဖြစ်ပါသည်/g, "ဖြစ်ပါတယ်"],
+    [/ပါသည်/g, "ပါတယ်"],
+    [/ဖြစ်သည်/g, "ဖြစ်တယ်"],
+    [/နေသည်/g, "နေတယ်"],
+    [/၏/g, "ရဲ့"],
+    [/၍/g, "ပြီး"],
+    [/နှင့်/g, "နဲ့"],
+    [/တွင်/g, "မှာ"],
+    [/သို့မဟုတ်/g, "ဒါမှမဟုတ်"],
+    // များ -> တွေ only as a standalone plural marker (followed by space,
+    // punctuation or end of text) so words like များစွာ are never broken.
+    [/များ(?=[\s။၊,!?)"'»]|$)/gm, "တွေ"]
+  ];
+  function convertWrittenToSpoken(text) {
+    var t = text;
+    SPOKEN_STYLE_RULES.forEach(function (rule) { t = t.replace(rule[0], rule[1]); });
+    return t;
+  }
+  function normalizeSpokenText(text) {
+    var t = text;
+    var styleEl = $("spokenStyle");
+    if (styleEl && styleEl.checked) t = convertWrittenToSpoken(t);
+    var numEl = $("readNumbers");
+    if (!numEl || numEl.checked) t = convertNumbersToBurmese(t);
+    return t;
+  }
+  function updateSpokenPreview() {
+    var box = $("spokenPreview");
+    if (!box) return;
+    var raw = ($("text").value || "").trim();
+    box.textContent = raw ? normalizeSpokenText(raw) : "";
+  }
+  // Thalika pause rules: gap after a segment, from its ending punctuation.
+  function segmentPauseMs(seg) {
+    var t = (seg && seg.text ? String(seg.text) : "").trim();
+    if (/။$/.test(t)) return 260;
+    if (/၊$/.test(t)) return 160;
+    return 120;
+  }
+
   function parseDialogue(text) {
     var segments = [];
     var current = null;
@@ -906,8 +1047,12 @@
     player.src = URL.createObjectURL(seg.blob);
     player.play().catch(function () { /* user gesture needed */ });
     player.onended = function () {
+      // Thalika pause rules: breathe between segments based on how the
+      // finished segment ends (။ 260ms / ၊ 160ms / otherwise 120ms).
+      var finished = playerQueue[playerQueueIdx];
       playerQueueIdx++;
-      playQueueNext();
+      if (playerQueueIdx >= playerQueue.length) return;
+      setTimeout(playQueueNext, segmentPauseMs(finished));
     };
   }
 
@@ -1050,6 +1195,11 @@
       return;
     }
 
+    // Spoken-text normalization (numbers as words / spoken style) applies
+    // only to what the engines receive; `text` stays the original for
+    // validation above and for history snippets below.
+    var spokenText = normalizeSpokenText(text);
+
     setBusy(true);
     var abortCtl = new AbortController();
     var abortTimer = setTimeout(function () { abortCtl.abort(); }, 300000);
@@ -1072,7 +1222,7 @@
       if (!dialogue) {
         var voice = selectedVoice().value;
         showProgress("Edge အသံ ထုတ်နေပါတယ်… (" + selectedVoice().label + ", " + rate + ")");
-        synthEdge(text, voice, rate, abortCtl.signal).then(function (blob) {
+        synthEdge(spokenText, voice, rate, abortCtl.signal).then(function (blob) {
           clearTimeout(abortTimer);
           hideProgress();
           setBusy(false);
@@ -1080,14 +1230,14 @@
             title: "Edge အသံ — " + selectedVoice().label,
             meta: nowTime() + " · Edge · " + selectedVoice().label + " · " + rate,
             snippet: text.length > 60 ? text.slice(0, 60) + "…" : text,
-            segments: [{ label: "", text: text, blob: blob, mime: "audio/mpeg" }],
+            segments: [{ label: "", text: spokenText, blob: blob, mime: "audio/mpeg" }],
             ext: "mp3"
           };
           showResult(item);
           addHistory(item);
         }).catch(fail);
       } else {
-        var segments = parseDialogue(text);
+        var segments = parseDialogue(spokenText);
         if (!segments.length) { setBusy(false); showError("ဒိုင်ယာလော့ဂ် စာသား မတွေ့ပါ။"); return; }
         var voices = { F: "my-MM-NilarNeural", M: "my-MM-ThihaNeural" };
         var labels = { F: "မ", M: "ကို" };
@@ -1132,7 +1282,7 @@
       if (!dialogue) {
         var voice = selectedVoice().value;
         showProgress("Gemini အသံ ထုတ်နေပါတယ်… (" + selectedVoice().label + ")");
-        synthGeminiSingle(text, voice, abortCtl.signal).then(function (blob) {
+        synthGeminiSingle(spokenText, voice, abortCtl.signal).then(function (blob) {
           clearTimeout(abortTimer);
           hideProgress();
           setBusy(false);
@@ -1140,7 +1290,7 @@
             title: "Gemini အသံ — " + selectedVoice().label,
             meta: nowTime() + " · Gemini · " + selectedVoice().label + styleSuffix(),
             snippet: text.length > 60 ? text.slice(0, 60) + "…" : text,
-            segments: [{ label: "", text: text, blob: blob, mime: "audio/wav" }],
+            segments: [{ label: "", text: spokenText, blob: blob, mime: "audio/wav" }],
             ext: "wav"
           };
           showResult(item);
@@ -1150,7 +1300,7 @@
         // One direct multi-speaker call: text lines carry "မ:" / "ကို:"
         // matching the speaker names in multiSpeakerVoiceConfig.
         showProgress("Gemini ဒိုင်ယာလော့ဂ် ထုတ်နေပါတယ်… (Kore + Fenrir)");
-        synthGeminiDialogue(normalizeForGemini(text), abortCtl.signal).then(function (blob) {
+        synthGeminiDialogue(normalizeForGemini(spokenText), abortCtl.signal).then(function (blob) {
           clearTimeout(abortTimer);
           hideProgress();
           setBusy(false);
@@ -1158,7 +1308,7 @@
             title: "Gemini ဒိုင်ယာလော့ဂ် — Kore + Fenrir",
             meta: nowTime() + " · Gemini · Kore + Fenrir" + styleSuffix(),
             snippet: text.length > 60 ? text.slice(0, 60) + "…" : text,
-            segments: [{ label: "", text: text, blob: blob, mime: "audio/wav" }],
+            segments: [{ label: "", text: spokenText, blob: blob, mime: "audio/wav" }],
             ext: "wav"
           };
           showResult(item);
@@ -1206,12 +1356,16 @@
     $("dialogueHint").hidden = !$("dialogue").checked;
     savePrefs();
   });
+  $("readNumbers").addEventListener("change", function () { updateSpokenPreview(); savePrefs(); });
+  $("spokenStyle").addEventListener("change", function () { updateSpokenPreview(); savePrefs(); });
   function updateCounter() {
     var n = $("text").value.length;
     $("counter").textContent = n + " / 5000";
     $("counter").classList.toggle("over", n > 5000);
+    updateSpokenPreview();
   }
   $("text").addEventListener("input", updateCounter);
+  updateSpokenPreview();
 
   /* ---------- Live mode (Gemini Live API, raw WebSocket + Web Audio, no SDK) ----------
      The browser talks straight to Google's Live API. The Gemini API Key is
